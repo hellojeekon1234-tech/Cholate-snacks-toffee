@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RCM PUC Vyapar Ultra — Full Edit, Undo/Redo, History & Dues</title>
+  <style>
+    :root {
+      --primary: #ed1a3b;
+      --primary-dark: #c81430;
+      --navy: #1b2a4a;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --blue: #2563eb;
+      --blue-bg: #dbeafe;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --purple: #7c3aed;
+      --purple-bg: #ede9fe;
+      --teal: #0d9488;
+      --teal-bg: #ccfbf1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); max-width: 720px; margin: 0 auto; padding-bottom: 92px; }
+
+    /* Top App Bar */
+    .app-bar {
+      background: var(--navy);
+      color: #fff;
+      padding: 11px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .brand-info h1 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .brand-badge { background: var(--primary); font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; font-weight: 800; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 0.7rem; color: #cbd5e1; margin-top: 2px; }
+    .header-actions { display: flex; gap: 5px; align-items: center; }
+    .icon-btn { background: rgba(255,255,255,0.14); border: none; color: #fff; padding: 7px 9px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    .icon-btn:active { background: rgba(255,255,255,0.28); }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Alert Banner */
+    .alert-banner {
+      background: var(--amber-bg);
+      border-bottom: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 8px 14px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    /* Tabs */
+    .tab-page { display: none; padding: 12px; animation: fadeIn 0.15s ease; }
+    .tab-page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0.65; } to { opacity: 1; } }
+
+    /* Today Summary Bar */
+    .today-strip {
+      background: linear-gradient(135deg, #1b2a4a 0%, #273c66 100%);
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .td-label { font-size: 0.68rem; color: #cbd5e1; margin-bottom: 3px; }
+    .td-val { font-size: 1.05rem; font-weight: 800; }
+
+    /* KPI Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi-card { background: var(--surface); border-radius: 12px; padding: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .kpi-title { font-size: 0.73rem; color: var(--muted); font-weight: 600; }
+    .kpi-pill { font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 99px; }
+    .kpi-val { font-size: 1.25rem; font-weight: 800; }
+    .kpi-sub { font-size: 0.69rem; color: var(--muted); margin-top: 3px; }
+
+    /* Quick Action Strip */
+    .quick-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; background: var(--surface); padding: 12px 6px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 14px; }
+    .q-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; color: var(--text); font-size: 0.7rem; font-weight: 700; }
+    .q-btn:active { transform: scale(0.95); }
+    .q-icon { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; }
+
+    /* Section Header */
+    .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; }
+    .sec-head h2 { font-size: 0.9rem; font-weight: 700; color: var(--navy); }
+    .sec-link { font-size: 0.76rem; color: var(--blue); font-weight: 700; background: none; border: none; cursor: pointer; }
+
+    /* Filter Chips */
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; }
+    .chip { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 5px 11px; border-radius: 99px; font-size: 0.73rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    /* Transaction Cards */
+    .txn-card { background: var(--surface); border-radius: 10px; padding: 11px 12px; border: 1px solid var(--border); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .txn-left { flex: 1; padding-right: 8px; }
+    .txn-party { font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .txn-tag { font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; text-transform: uppercase; }
+    .tag-sale { background: var(--green-bg); color: var(--green); }
+    .tag-udhaar { background: var(--red-bg); color: var(--red); }
+    .tag-pur { background: var(--blue-bg); color: var(--blue); }
+    .tag-exp { background: var(--red-bg); color: var(--red); }
+    .tag-pocket { background: var(--purple-bg); color: var(--purple); }
+    .tag-extra { background: var(--teal-bg); color: var(--teal); }
+    .txn-items-list { margin-top: 5px; padding-left: 8px; border-left: 2px solid #cbd5e1; font-size: 0.75rem; color: #334155; line-height: 1.45; }
+    .txn-desc { font-size: 0.75rem; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+    .txn-date { font-size: 0.68rem; color: #64748b; margin-top: 4px; font-weight: 600; }
+    .txn-right { text-align: right; min-width: 90px; }
+    .txn-amt { font-weight: 800; font-size: 0.96rem; }
+    .txn-profit-badge { font-size: 0.66rem; color: var(--green); font-weight: 700; background: var(--green-bg); padding: 1px 5px; border-radius: 4px; display: inline-block; margin-top: 2px; }
+    .txn-mode { font-size: 0.68rem; color: var(--muted); margin-top: 2px; font-weight: 600; }
+    .txn-actions { display: flex; gap: 4px; justify-content: flex-end; margin-top: 6px; flex-wrap: wrap; }
+    .btn-mini-pill { font-size: 0.67rem; background: #f1f5f9; border: 1px solid var(--border); padding: 4px 7px; border-radius: 5px; color: var(--navy); font-weight: 700; cursor: pointer; }
+    .btn-clear-due { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-del-pill { background: var(--red-bg); border-color: #fecaca; color: var(--red); }
+
+    /* Stock / Items List */
+    .search-box { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 0.88rem; margin-bottom: 10px; outline: none; }
+    .stock-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .stock-row.low { border-left: 4px solid var(--red); }
+    .st-name { font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .margin-pill { font-size: 0.64rem; background: var(--green-bg); color: var(--green); padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .low-pill { font-size: 0.62rem; background: var(--red-bg); color: var(--red); padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .st-meta { font-size: 0.73rem; color: var(--muted); margin-top: 3px; }
+    .st-right { text-align: right; display: flex; align-items: center; gap: 6px; }
+    .st-qty-box { text-align: right; margin-right: 2px; }
+    .st-qty { font-weight: 800; font-size: 0.95rem; color: var(--navy); }
+    .st-val { font-size: 0.71rem; color: var(--green); font-weight: 600; }
+    .btn-mini-add { background: var(--blue-bg); color: var(--blue); border: none; padding: 7px 9px; border-radius: 8px; font-weight: 700; font-size: 0.74rem; cursor: pointer; }
+    .btn-mini-edit { background: #f1f5f9; color: var(--navy); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; font-weight: 700; font-size: 0.74rem; cursor: pointer; }
+
+    /* Party / Dues Cards */
+    .party-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+    .party-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .party-name { font-weight: 700; font-size: 0.94rem; color: var(--navy); }
+    .party-sub { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+    .party-bal { font-weight: 800; font-size: 0.96rem; text-align: right; }
+    .party-due-bills { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 0.75rem; color: #334155; line-height: 1.5; }
+    .party-actions { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      bottom: 70px;
+      right: 16px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 99px;
+      padding: 13px 20px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(237, 26, 59, 0.42);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 45;
+    }
+    .fab:active { transform: scale(0.96); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 0 8px;
+      z-index: 50;
+    }
+    .nav-item { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); font-size: 0.67rem; font-weight: 600; cursor: pointer; }
+    .nav-item.active { color: var(--primary); }
+    .nav-icon { font-size: 1.15rem; }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 100; display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet { background: var(--surface); width: 100%; max-width: 720px; max-height: 92vh; border-radius: 18px 18px 0 0; overflow-y: auto; padding: 16px; animation: slideUp 0.2s ease; }
+    @keyframes slideUp { from { transform: translateY(30px); } to { transform: translateY(0); } }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .modal-head h3 { font-size: 1.02rem; color: var(--navy); }
+    .close-btn { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; font-weight: 700; cursor: pointer; font-size: 0.95rem; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+    .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; font-size: 0.9rem; background: #f8fafc; outline: none; }
+    .form-control:focus { border-color: var(--primary); background: #fff; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+    .live-preview-box { background: var(--green-bg); border: 1px solid #86efac; color: #14532d; padding: 9px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; }
+
+    /* POS Tap Grid */
+    .pos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; max-height: 210px; overflow-y: auto; padding: 4px 0; margin-bottom: 10px; }
+    .pos-item { border: 1px solid var(--border); border-radius: 9px; padding: 8px; background: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
+    .pos-item.selected { border-color: var(--primary); background: #fff1f2; }
+    .pos-item.disabled { opacity: 0.45; }
+    .pos-name { font-size: 0.81rem; font-weight: 700; }
+    .pos-sub { font-size: 0.69rem; color: var(--muted); }
+    .qty-stepper { display: flex; align-items: center; gap: 5px; }
+    .step-btn { width: 27px; height: 27px; border-radius: 7px; border: 1px solid var(--border); background: #fff; font-weight: 800; cursor: pointer; font-size: 0.95rem; }
+    .step-btn.plus { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .bill-total-bar { background: var(--navy); color: #fff; padding: 11px 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
+    .btn-save-bill { width: 100%; background: var(--primary); color: #fff; border: none; padding: 13px; border-radius: 10px; font-size: 0.94rem; font-weight: 700; cursor: pointer; }
+    .btn-save-bill:active { opacity: 0.9; }
+
+    /* Thermal Receipt */
+    .receipt-box { background: #fff; border: 1px dashed #94a3b8; padding: 14px; font-family: 'Courier New', monospace; font-size: 0.82rem; color: #000; max-width: 320px; margin: 0 auto 12px; }
+    .rc-center { text-align: center; }
+    .rc-line { border-top: 1px dashed #000; margin: 6px 0; }
+    .rc-row { display: flex; justify-content: space-between; margin: 3px 0; }
+    @media print {
+      body * { visibility: hidden; }
+      #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
+      #receiptPrintArea { position: fixed; left: 0; top: 0; width: 80mm; border: none; }
+    }
+
+    /* Toast */
+    .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 600; z-index: 200; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+    .toast.show { display: block; animation: fadeIn 0.2s ease; }
+  </style>
+</head>
+<body>
+
+  <div class="toast" id="toastMsg">Saved!</div>
+
+  <!-- TOP HEADER WITH UNDO & REDO -->
+  <div class="app-bar">
+    <div class="brand-info">
+      <h1>RCM PUC — Vyapar Ultra <span class="brand-badge">PRO</span></h1>
+      <div class="brand-sub">Bhowara, Madhubani • Full Edit, Undo/Redo & Sync</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openTab('more')" title="Profit & Backup">📈 Profit</button>
+      <button class="icon-btn" id="undoBtn" onclick="undoLast()" title="Undo">↩</button>
+      <button class="icon-btn" id="redoBtn" onclick="redoLast()" title="Redo">↪</button>
+      <button class="icon-btn" id="syncStatusBtn" onclick="syncFromCloud(true)" title="Sync">☁️</button>
+    </div>
+  </div>
+
+  <!-- LOW STOCK ALERT BANNER -->
+  <div class="alert-banner" id="lowStockBanner" onclick="openTab('items')" style="display:none;">
+    <span id="lowStockBannerText">⚠️ Low Stock Alert</span>
+    <span>Check →</span>
+  </div>
+
+  <!-- ==================== TAB 1: HOME DASHBOARD ==================== -->
+  <div id="tab-home" class="tab-page active">
+    <div class="today-strip">
+      <div>
+        <div class="td-label">Aaj Ki Bikri</div>
+        <div class="td-val" style="color:#4ade80;" id="todaySaleVal">₹0</div>
+      </div>
+      <div>
+        <div class="td-label">Aaj Ka Profit</div>
+        <div class="td-val" style="color:#38bdf8;" id="todayProfitVal">₹0</div>
+      </div>
+      <div>
+        <div class="td-label">Aaj Ka Kharch</div>
+        <div class="td-val" style="color:#f87171;" id="todayExpVal">₹0</div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" onclick="openEditBalancesModal()" style="cursor:pointer;">
+        <div class="kpi-top">
+          <span class="kpi-title">Galla Cash in Hand <span id="kpiCashDueTag" style="color:var(--red);font-weight:800;">+ (₹0)</span></span>
+          <span class="kpi-pill" style="background:var(--green-bg);color:var(--green);">✎ EDIT</span>
+        </div>
+        <div class="kpi-val" style="color:var(--green);" id="kpiCash">₹148</div>
+        <div class="kpi-sub" id="kpiCashExpectedSub">Expected Total: ₹148</div>
+      </div>
+
+      <div class="kpi-card" onclick="openEditBalancesModal()" style="cursor:pointer;">
+        <div class="kpi-top">
+          <span class="kpi-title">Online / UPI Bank</span>
+          <span class="kpi-pill" style="background:var(--blue-bg);color:var(--blue);">✎ EDIT</span>
+        </div>
+        <div class="kpi-val" style="color:var(--blue);" id="kpiUpi">₹0</div>
+        <div class="kpi-sub">PhonePe / GPay / Paytm</div>
+      </div>
+
+      <div class="kpi-card" onclick="openEditExtraModal()" style="cursor:pointer;">
+        <div class="kpi-top">
+          <span class="kpi-title">Extra Paisa (Surplus)</span>
+          <span class="kpi-pill" style="background:var(--teal-bg);color:var(--teal);">✎ EDIT</span>
+        </div>
+        <div class="kpi-val" style="color:var(--teal);" id="kpiExtraCash">₹5</div>
+        <div class="kpi-sub">₹143 → ₹148 (₹5 extra)</div>
+      </div>
+
+      <div class="kpi-card" onclick="openTab('expenses')" style="cursor:pointer;">
+        <div class="kpi-top">
+          <span class="kpi-title">Total Kharch (Expenses)</span>
+          <span class="kpi-pill" style="background:var(--red-bg);color:var(--red);">VIEW →</span>
+        </div>
+        <div class="kpi-val" style="color:var(--red);" id="kpiTotalExpCard">₹30</div>
+        <div class="kpi-sub" id="kpiBabulSub">Babul & Shop Kharch</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-title">Net Kamayi (Profit)</span>
+          <span class="kpi-pill" style="background:var(--green-bg);color:var(--green);">NET</span>
+        </div>
+        <div class="kpi-val" style="color:var(--green);" id="kpiNetProfit">₹31.72</div>
+        <div class="kpi-sub" id="kpiGrossProfitSub">Gross ₹61.72 − Exp ₹30</div>
+      </div>
+
+      <div class="kpi-card" onclick="openEditBalancesModal()" style="cursor:pointer;">
+        <div class="kpi-top">
+          <span class="kpi-title">Stock Value & Pocket</span>
+          <span class="kpi-pill" style="background:var(--purple-bg);color:var(--purple);" id="kpiStockPcs">187 pcs</span>
+        </div>
+        <div class="kpi-val" style="color:var(--navy);" id="kpiStockVal">₹1,505</div>
+        <div class="kpi-sub" id="kpiPocketSub">Jeb Se Lagaya: ₹1,456</div>
+      </div>
+    </div>
+
+    <!-- 8 Quick Action Buttons -->
+    <div class="quick-strip">
+      <button class="q-btn" onclick="openSaleModal()">
+        <div class="q-icon" style="background:#fee2e2;color:var(--primary);">🧾</div>
+        <span>+ Sale Bill</span>
+      </button>
+      <button class="q-btn" onclick="openEditExtraModal()">
+        <div class="q-icon" style="background:var(--teal-bg);color:var(--teal);">✨</div>
+        <span>Extra Paisa</span>
+      </button>
+      <button class="q-btn" onclick="openTab('expenses')">
+        <div class="q-icon" style="background:var(--red-bg);color:var(--red);">💸</div>
+        <span>Kharch Log</span>
+      </button>
+      <button class="q-btn" onclick="openNewItemModal()">
+        <div class="q-icon" style="background:var(--blue-bg);color:var(--blue);">➕</div>
+        <span>+ New Item</span>
+      </button>
+      <button class="q-btn" onclick="openExpenseModal()">
+        <div class="q-icon" style="background:var(--amber-bg);color:var(--amber);">💸</div>
+        <span>+ Expense</span>
+      </button>
+      <button class="q-btn" onclick="openEditBalancesModal()">
+        <div class="q-icon" style="background:var(--purple-bg);color:var(--purple);">✏️</div>
+        <span>Edit Balances</span>
+      </button>
+      <button class="q-btn" onclick="openCsvViewerModal()">
+        <div class="q-icon" style="background:var(--green-bg);color:var(--green);">📂</div>
+        <span>CSV Viewer</span>
+      </button>
+      <button class="q-btn" onclick="shareWhatsAppClosing()">
+        <div class="q-icon" style="background:#dcfce7;color:#15803d;">📲</div>
+        <span>WA Report</span>
+      </button>
+    </div>
+
+    <div class="sec-head">
+      <h2>All Recent History (Tap ✎ to Edit Any Entry)</h2>
+      <button class="sec-link" onclick="openTab('txns')">Poori History →</button>
+    </div>
+    <div id="homeTxnList"></div>
+  </div>
+
+  <!-- ==================== TAB 2: ALL HISTORY (COMPLETE LOG WITH EDIT/DELETE) ==================== -->
+  <div id="tab-txns" class="tab-page">
+    <div class="sec-head" style="margin-top:0;">
+      <h2>All History (Har Entry Edit / Delete Karein)</h2>
+      <span id="txnTotalCount" style="font-size:0.75rem;color:var(--muted);"></span>
+    </div>
+    <div class="chip-row" id="txnFilterChips">
+      <button class="chip active" onclick="setTxnFilter('all', this)">All History</button>
+      <button class="chip" onclick="setTxnFilter('sale', this)">Sales</button>
+      <button class="chip" onclick="setTxnFilter('extra', this)">Extra Paisa</button>
+      <button class="chip" onclick="setTxnFilter('udhaar', this)">Dues (Udhaar)</button>
+      <button class="chip" onclick="setTxnFilter('purchase', this)">Purchases</button>
+      <button class="chip" onclick="setTxnFilter('expense', this)">Expenses</button>
+      <button class="chip" onclick="setTxnFilter('pocket', this)">Jeb Se</button>
+    </div>
+    <input type="text" class="search-box" id="txnSearch" placeholder="Search Babul, Extra, Dairy Milk, Munch, Cash, UPI..." oninput="renderTxns()" />
+    <div id="allTxnList"></div>
+  </div>
+
+  <!-- ==================== TAB 3: ITEMS (BUY RATE, SALE RATE & PROFIT) ==================== -->
+  <div id="tab-items" class="tab-page">
+    <div class="sec-head" style="margin-top:0;">
+      <h2>Items & Margin (<span id="invHeadPcs">187</span> pcs)</h2>
+      <button class="sec-link" onclick="openNewItemModal()">+ Add New Item</button>
+    </div>
+    <input type="text" class="search-box" id="itemSearch" placeholder="Search item..." oninput="renderItems()" />
+    <div id="stockList"></div>
+  </div>
+
+  <!-- ==================== TAB 4A: DEDICATED KHARCH (EXPENSES) SECTION ==================== -->
+  <div id="tab-expenses" class="tab-page">
+    <div class="sec-head" style="margin-top:0;">
+      <h2>💸 Kharch Section (Expenses Log)</h2>
+      <button class="sec-link" onclick="openExpenseModal()">+ Add Kharch</button>
+    </div>
+    <div class="today-strip" style="margin-bottom:10px;grid-template-columns:repeat(2,1fr);">
+      <div>
+        <div class="td-label">Total Kharch (All-Time)</div>
+        <div class="td-val" style="color:#f87171;" id="expTabTotalVal">₹30</div>
+      </div>
+      <div>
+        <div class="td-label">Entries Count</div>
+        <div class="td-val" style="color:#38bdf8;" id="expTabCountVal">2</div>
+      </div>
+    </div>
+    <input type="text" class="search-box" id="expSearch" placeholder="Search Kharch (e.g. Babul, Chai, Carry bag)..." oninput="renderExpensesTab()" />
+    <div id="expenseSectionList"></div>
+  </div>
+
+  <!-- ==================== TAB 4B: CUSTOMER DUES (UDHAAR KHATA) ==================== -->
+  <div id="tab-parties" class="tab-page">
+    <div class="sec-head" style="margin-top:0;">
+      <h2>Customer Dues Khata (Sirf Udhaar)</h2>
+      <button class="sec-link" onclick="addPartyPrompt()">+ Add Customer</button>
+    </div>
+    <div id="partyList"></div>
+  </div>
+
+  <!-- ==================== TAB 5: PROFIT REPORT & BACKUP ==================== -->
+  <div id="tab-more" class="tab-page">
+    <div class="sec-head" style="margin-top:0;">
+      <h2>Profit & Loss (P&L) + Backup</h2>
+    </div>
+
+    <div class="kpi-card" style="margin-bottom:12px;">
+      <h3 style="font-size:0.92rem;margin-bottom:8px;color:var(--navy);">Complete Shop Hisaab & P&L</h3>
+      <div id="pnlSummaryBox" style="font-size:0.83rem;line-height:1.75;"></div>
+    </div>
+
+    <div class="kpi-card" style="margin-bottom:12px;overflow-x:auto;">
+      <h3 style="font-size:0.92rem;margin-bottom:8px;color:var(--navy);">Item-Wise Buy Rate, Sale Rate & Profit</h3>
+      <div id="itemReportTable" style="font-size:0.78rem;"></div>
+    </div>
+
+    <div class="kpi-card" style="margin-bottom:12px;">
+      <h3 style="font-size:0.92rem;margin-bottom:6px;color:var(--navy);">Backup & Excel Export</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-save-bill" style="background:var(--navy);padding:10px;font-size:0.82rem;" onclick="exportJSON()">⬇ Save Backup (.json)</button>
+        <button class="btn-save-bill" style="background:var(--green);padding:10px;font-size:0.82rem;" onclick="exportCSV()">📊 Export CSV (.csv)</button>
+        <button class="btn-save-bill" style="background:var(--teal);padding:10px;font-size:0.82rem;grid-column:span 2;" onclick="openCsvViewerModal()">📂 CSV Upload & Month/Date Viewer (Purana Data Dekhein)</button>
+        <button class="btn-save-bill" style="background:#475569;padding:10px;font-size:0.82rem;" onclick="document.getElementById('restoreFile').click()">⬆ Restore JSON</button>
+        <button class="btn-save-bill" style="background:var(--red);padding:10px;font-size:0.82rem;" onclick="resetBaseline()">↺ Reset Baseline</button>
+      </div>
+      <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+    </div>
+  </div>
+
+  <!-- FLOATING "+ ADD SALE" BUTTON -->
+  <button class="fab" onclick="openSaleModal()">+ Add Sale</button>
+
+  <!-- BOTTOM NAVIGATION -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="openTab('home')">
+      <span class="nav-icon">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" id="nav-txns" onclick="openTab('txns')">
+      <span class="nav-icon">📜</span>
+      <span>History</span>
+    </button>
+    <button class="nav-item" id="nav-items" onclick="openTab('items')">
+      <span class="nav-icon">📦</span>
+      <span>Items</span>
+    </button>
+    <button class="nav-item" id="nav-expenses" onclick="openTab('expenses')">
+      <span class="nav-icon">💸</span>
+      <span>Kharch</span>
+    </button>
+    <button class="nav-item" id="nav-parties" onclick="openTab('parties')">
+      <span class="nav-icon">🤝</span>
+      <span>Dues (<span id="navDueBadge">0</span>)</span>
+    </button>
+  </div>
+
+  <!-- ==================== MODAL 1: ADD SALE BILL ==================== -->
+  <div class="modal-backdrop" id="saleModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>New Sale Bill (#<span id="nextInvNo">1</span>)</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label>Customer Name (Type ya Select karein)</label>
+          <input type="text" id="salePartyInput" list="partyDatalist" class="form-control" placeholder="e.g. Cash Customer, Babul" value="Cash Customer" />
+          <datalist id="partyDatalist"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Payment Mode</label>
+          <select id="saleMode" class="form-control" onchange="renderPosGrid()">
+            <option value="Cash">Cash (Galla +)</option>
+            <option value="UPI">UPI / Online (UPI +)</option>
+            <option value="Udhaar">Udhaar / Dues (Baaki)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Tap + on Sold Items</label>
+        <div class="pos-grid" id="posGrid"></div>
+      </div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label>Discount (Chhoot ₹)</label>
+          <input type="number" id="saleDiscount" class="form-control" value="0" min="0" oninput="renderPosGrid()" />
+        </div>
+        <div class="form-group">
+          <label>Customer Gave Note (₹ Chhutta Helper)</label>
+          <input type="number" id="cashGivenInput" class="form-control" placeholder="e.g. 50, 100, 500" oninput="renderPosGrid()" />
+        </div>
+      </div>
+
+      <div class="live-preview-box" id="changeReturnBox" style="display:none;background:var(--amber-bg);border-color:#fcd34d;color:#92400e;">
+        <span>Customer ko Wapas Chhutta (Change):</span>
+        <strong id="changeReturnVal">₹0</strong>
+      </div>
+
+      <div class="bill-total-bar">
+        <div>
+          <div style="font-size:0.72rem;color:#cbd5e1;">Items: <span id="billQtyCount">0</span> pcs • Profit: <span style="color:#4ade80;font-weight:700;">+₹<span id="billEstProfit">0</span></span></div>
+          <div style="font-size:1.2rem;font-weight:800;">Payable Bill: ₹<span id="billGrandTotal">0</span></div>
+        </div>
+        <button class="icon-btn" onclick="clearCart()">Clear</button>
+      </div>
+
+      <button class="btn-save-bill" onclick="saveSaleBill()">Save Bill & Print Receipt</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: EDIT / ADD EXTRA PAISA ==================== -->
+  <div class="modal-backdrop" id="editExtraModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>✨ Extra Paisa Set / Edit Karein</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <p style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;">
+        Abhi aapka Extra Paisa <strong>₹<span id="curExtraDisp">5</span></strong> set hai (₹143 Galla + ₹5 extra = ₹148). Aap ise direct edit kar sakte hain ya naya extra paisa jod sakte hain.
+      </p>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Total Extra Paisa Set Karein (₹)</label>
+          <input type="number" id="editExtraTotalInput" class="form-control" value="5" />
+        </div>
+        <div class="form-group">
+          <label>Galla Cash Mein Difference Adjust?</label>
+          <select id="adjustGallaOnExtra" class="form-control">
+            <option value="yes">Haan, Galla Cash bhi update ho</option>
+            <option value="no">Nahi, sirf Extra Paisa label badlein</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Note / Reason</label>
+        <input type="text" id="editExtraNote" class="form-control" value="143 tha usme 5 extra tha toh 148 hua" />
+      </div>
+      <button class="btn-save-bill" style="background:var(--teal);" onclick="saveEditedExtra()">✅ Update Extra Paisa</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: UNIVERSAL TRANSACTION / HISTORY EDITOR ==================== -->
+  <div class="modal-backdrop" id="editTxnModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>✎ History Entry Edit Karein</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <input type="hidden" id="etId" />
+      <div class="row-2">
+        <div class="form-group">
+          <label>Customer / Party / Title</label>
+          <input type="text" id="etParty" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" step="0.01" id="etAmount" class="form-control" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Mode (Cash / UPI / Pocket / Galla)</label>
+          <input type="text" id="etMode" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Profit (₹ if Sale)</label>
+          <input type="number" step="0.01" id="etProfit" class="form-control" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description / Details</label>
+        <input type="text" id="etDesc" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label>Date / Time Label</label>
+        <input type="text" id="etDate" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label>Galla Cash & Party Dues Auto-Adjust Karein?</label>
+        <select id="etSyncBalances" class="form-control">
+          <option value="yes">Haan, Galla / UPI / Dues balance bhi update ho</option>
+          <option value="no">Nahi, sirf History text/amount edit ho</option>
+        </select>
+      </div>
+      <div class="row-2">
+        <button class="btn-save-bill" style="background:var(--blue);" onclick="saveEditedTxn()">Save Changes</button>
+        <button class="btn-save-bill" style="background:var(--red);" onclick="deleteCurrentTxn()">🗑 Delete Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: DIRECT EDIT ALL BALANCES ==================== -->
+  <div class="modal-backdrop" id="editBalancesModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>✎ Direct Edit Balances (Galla, UPI, Extra, Pocket)</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Galla Cash in Hand (₹)</label>
+          <input type="number" step="0.01" id="ebCash" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Online / UPI Balance (₹)</label>
+          <input type="number" step="0.01" id="ebUpi" class="form-control" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Extra Paisa (Surplus ₹)</label>
+          <input type="number" step="0.01" id="ebExtra" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Jeb Se Lagaya Paisa (₹)</label>
+          <input type="number" step="0.01" id="ebPocket" class="form-control" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Total Shop Expenses (Kharch ₹)</label>
+        <input type="number" step="0.01" id="ebExpense" class="form-control" />
+      </div>
+      <button class="btn-save-bill" style="background:var(--navy);" onclick="saveEditedBalances()">Save All Balances</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: GIVE CASH / DUE TO BABUL OR ANY PERSON ==================== -->
+  <div class="modal-backdrop" id="giveDueModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>🤝 Kisi Ko Paisa Diya / Udhaar Likhein</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Person / Customer Name</label>
+          <input type="text" id="givePartyInput" list="partyDatalist2" class="form-control" value="Babul" />
+          <datalist id="partyDatalist2"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Amount Given (₹)</label>
+          <input type="number" id="giveAmt" class="form-control" placeholder="e.g. 20" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Paisa Kahan Se Diya?</label>
+          <select id="giveSource" class="form-control">
+            <option value="Galla">Galla Cash Se (Galla -)</option>
+            <option value="Pocket">Apni Jeb Se (Galla unchanged)</option>
+            <option value="UPI">UPI Se (UPI -)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Reason / Note</label>
+          <input type="text" id="giveNote" class="form-control" placeholder="e.g. Babul ko diya" />
+        </div>
+      </div>
+      <button class="btn-save-bill" style="background:var(--amber);" onclick="saveGiveDue()">Save Given Amount & Add to Dues</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: CLEAR / EDIT CUSTOMER DUES ==================== -->
+  <div class="modal-backdrop" id="clearDueModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Clear / Edit Dues (Udhaar Khata)</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <input type="hidden" id="duePartyIndex" />
+      <div style="background:var(--red-bg);color:#991b1b;padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:0.86rem;">
+        Customer: <strong id="duePartyNameDisplay"></strong><br/>
+        Total Baaki Dues: <strong style="font-size:1.05rem;">₹<span id="dueRemainingDisplay">0</span></strong>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Kitna Paisa Jama Hua (₹)</label>
+          <input type="number" id="duePayAmount" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Kis Mode Mein Mila?</label>
+          <select id="duePayMode" class="form-control">
+            <option value="Cash">Cash (Galla +)</option>
+            <option value="UPI">UPI / Online (UPI +)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Note (Optional)</label>
+        <input type="text" id="duePayNote" class="form-control" placeholder="e.g. Babul ne wapas kiya, Full due cleared" />
+      </div>
+      <button class="btn-save-bill" style="background:var(--green);" onclick="submitClearDue()">✅ Clear / Jama Karein</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 7: ADD NEW ITEM ==================== -->
+  <div class="modal-backdrop" id="newItemModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Add New Item (Buy & Sale Rate)</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Item Name (Product ka naam)</label>
+        <input type="text" id="niName" class="form-control" placeholder="e.g. Bingo Mad Angles, KitKat" />
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Purchasing Rate (1 pc Kharidi ₹)</label>
+          <input type="number" step="0.01" id="niBuyPrice" class="form-control" value="4.50" oninput="updateNewItemPreview()" />
+        </div>
+        <div class="form-group">
+          <label>Sale Rate (1 pc MRP ₹)</label>
+          <input type="number" step="0.01" id="niSalePrice" class="form-control" value="5" oninput="updateNewItemPreview()" />
+        </div>
+      </div>
+      <div class="live-preview-box" id="niProfitPreview">
+        <span>1 Pc Profit: ₹0.50 (11.1%)</span>
+        <span>Total Batch Profit: ₹6</span>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Opening Stock (Packets)</label>
+          <input type="number" id="niStock" class="form-control" value="12" oninput="updateNewItemPreview()" />
+        </div>
+        <div class="form-group">
+          <label>Payment Kis Se Kiya?</label>
+          <select id="niSource" class="form-control">
+            <option value="Pocket">Jeb Se Lagaya Paisa (Pocket)</option>
+            <option value="Galla">Galla Cash Se (Galla -)</option>
+            <option value="UPI">UPI Bank Se (UPI -)</option>
+            <option value="Free">Already Paid / No Deduction</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-save-bill" style="background:var(--blue);" onclick="saveNewItem()">Save New Item</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 8: RESTOCK EXISTING ITEM ==================== -->
+  <div class="modal-backdrop" id="purchaseModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Restock / Purchase Existing Item</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Select Item</label>
+        <select id="purItem" class="form-control" onchange="onPurItemChange()"></select>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Quantity (Packets)</label>
+          <input type="number" id="purQty" class="form-control" value="12" oninput="calcPurTotal()" />
+        </div>
+        <div class="form-group">
+          <label>1 Pc Buy Rate (₹)</label>
+          <input type="number" step="0.01" id="purUnitBuy" class="form-control" value="4.50" oninput="calcPurTotal()" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Total Kharid Amount (₹)</label>
+          <input type="number" step="0.01" id="purCost" class="form-control" value="54" />
+        </div>
+        <div class="form-group">
+          <label>Payment Kis Se Kiya?</label>
+          <select id="purSource" class="form-control">
+            <option value="Galla">Galla Cash (Galla -)</option>
+            <option value="Pocket">Jeb Se Lagaya Paisa (+ Pocket)</option>
+            <option value="UPI">UPI Bank Se (UPI -)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-save-bill" style="background:var(--blue);" onclick="savePurchase()">Add Stock & Save</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 9: ADD EXPENSE ==================== -->
+  <div class="modal-backdrop" id="expenseModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Add Shop Expense (Kharch)</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Expense Reason</label>
+        <input type="text" id="expNote" class="form-control" placeholder="e.g. Carry bag, Chai-nashta, Transport" />
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" id="expAmt" class="form-control" placeholder="e.g. 20" />
+        </div>
+        <div class="form-group">
+          <label>Paid From</label>
+          <select id="expSource" class="form-control">
+            <option value="Galla">Galla Cash (Galla -)</option>
+            <option value="Pocket">Jeb Se (Pocket +)</option>
+            <option value="UPI">UPI Bank (UPI -)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-save-bill" style="background:var(--red);" onclick="saveExpense()">Save Expense</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 10: EDIT ITEM ==================== -->
+  <div class="modal-backdrop" id="editItemModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Edit Item Rate, Stock & Sold Count</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <input type="hidden" id="editItemId" />
+      <div class="form-group">
+        <label>Item Name</label>
+        <input type="text" id="editItemName" class="form-control" />
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Purchasing Rate (₹)</label>
+          <input type="number" step="0.01" id="editItemBuy" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Sale Rate (MRP ₹)</label>
+          <input type="number" step="0.01" id="editItemSale" class="form-control" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Current Stock (pcs)</label>
+          <input type="number" id="editItemStock" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Total Sold Count (pcs)</label>
+          <input type="number" id="editItemSold" class="form-control" />
+        </div>
+      </div>
+      <div class="row-2">
+        <button class="btn-save-bill" onclick="saveEditedItem()">Update Item</button>
+        <button class="btn-save-bill" style="background:var(--red);" onclick="deleteCurrentItem()">🗑 Delete Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 11: CALCULATOR ==================== -->
+  <div class="modal-backdrop" id="calcModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Quick Shop Calculator</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <input type="text" id="calcDisplay" class="form-control" style="font-size:1.4rem;font-weight:800;text-align:right;margin-bottom:10px;" readonly value="0" />
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('7')">7</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('8')">8</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('9')">9</button>
+        <button class="step-btn plus" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('/')">÷</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('4')">4</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('5')">5</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('6')">6</button>
+        <button class="step-btn plus" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('*')">×</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('1')">1</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('2')">2</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('3')">3</button>
+        <button class="step-btn plus" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('-')">−</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;background:#fee2e2;color:#dc2626;" onclick="calcClear()">C</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('0')">0</button>
+        <button class="step-btn" style="width:100%;height:46px;font-size:1.1rem;background:#dcfce7;color:#16a34a;" onclick="calcEval()">=</button>
+        <button class="step-btn plus" style="width:100%;height:46px;font-size:1.1rem;" onclick="calcInput('+')">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 12: 80MM RECEIPT ==================== -->
+  <div class="modal-backdrop" id="receiptModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Thermal Receipt (80mm)</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="receipt-box" id="receiptPrintArea"></div>
+      <div class="row-2">
+        <button class="btn-save-bill" style="background:var(--navy);" onclick="window.print()">🖨 Print Receipt</button>
+        <button class="btn-save-bill" style="background:#16a34a;" id="waReceiptBtn">📲 WhatsApp Bill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 13: CSV ARCHIVE VIEWER (MONTH & DATE FILTER) ==================== -->
+  <div class="modal-backdrop" id="csvViewerModal">
+    <div class="modal-sheet" style="max-height:94vh;">
+      <div class="modal-head">
+        <h3>📂 CSV Upload & Date/Month Viewer</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <p style="font-size:0.76rem;color:var(--muted);margin-bottom:10px;">
+        6-month backup email wali <strong>.csv</strong> file yahan upload karein. Aap kisi bhi <strong>Month</strong> ya <strong>From Date – To Date</strong> ka poora sale, profit aur kharch dekh sakte hain (is se aapke live app ka data change nahi hoga).
+      </p>
+
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button class="btn-save-bill" style="background:var(--navy);padding:10px;font-size:0.84rem;" onclick="document.getElementById('csvArchiveInput').click()">📁 Choose CSV File</button>
+        <button class="btn-save-bill" style="background:var(--teal);padding:10px;font-size:0.84rem;" onclick="loadCurrentDataIntoCsvViewer()">📊 Current App Data Dekhein</button>
+      </div>
+      <input type="file" id="csvArchiveInput" accept=".csv" style="display:none" onchange="handleCsvUpload(event)" />
+
+      <div id="csvFilterControls" style="display:none;">
+        <div class="row-2">
+          <div class="form-group">
+            <label>Month Chunein (Filter by Month)</label>
+            <select id="csvMonthFilter" class="form-control" onchange="applyCsvFilters()">
+              <option value="all">All Months (Poora CSV)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Type Filter</label>
+            <select id="csvTypeFilter" class="form-control" onchange="applyCsvFilters()">
+              <option value="all">All (Sale + Kharch + Sab)</option>
+              <option value="sale">Sirf Sales</option>
+              <option value="expense">Sirf Expenses (Kharch)</option>
+              <option value="purchase">Sirf Purchases</option>
+              <option value="extra">Extra Paisa</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label>From Date (Shuru)</label>
+            <input type="date" id="csvFromDate" class="form-control" onchange="applyCsvFilters()" />
+          </div>
+          <div class="form-group">
+            <label>To Date (Aakhiri)</label>
+            <input type="date" id="csvToDate" class="form-control" onchange="applyCsvFilters()" />
+          </div>
+        </div>
+
+        <div class="today-strip" style="margin-bottom:10px;">
+          <div>
+            <div class="td-label">Filtered Sale</div>
+            <div class="td-val" style="color:#4ade80;" id="csvSumSale">₹0</div>
+          </div>
+          <div>
+            <div class="td-label">Filtered Profit</div>
+            <div class="td-val" style="color:#38bdf8;" id="csvSumProfit">₹0</div>
+          </div>
+          <div>
+            <div class="td-label">Filtered Kharch</div>
+            <div class="td-val" style="color:#f87171;" id="csvSumExp">₹0</div>
+          </div>
+        </div>
+
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;font-weight:700;" id="csvRowCountLabel">0 records</div>
+        <div id="csvResultList" style="max-height:300px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "rcm_vyapar_ultra_v12";
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzg5Pq9sNDx0i0UhGEkYHoqtmQKDSNG9Of9L3hCpJ3r_Gueqyx8OEBLOqiVFkFVIYNs/exec";
+
+    // Verified baseline: ₹143 Galla + ₹5 extra = ₹148 Galla Cash | Babul Dues ₹30 (₹20 + ₹10) | Stock 187 pcs (₹1,505)
+    const INITIAL_DATA = {
+      cash: 148,
+      upiBalance: 0,
+      extraCashTotal: 5,
+      pocketInvested: 1456,
+      totalExpenses: 30,
+      invoiceCounter: 10,
+      items: [
+        { id: "dm", name: "Dairy Milk", buyPrice: 8.93, price: 10, stock: 55, soldTotal: 1 },
+        { id: "5s", name: "5 Star", buyPrice: 9.38, price: 10, stock: 40, soldTotal: 0 },
+        { id: "pk", name: "Perk", buyPrice: 4.50, price: 5, stock: 30, soldTotal: 0 },
+        { id: "hs", name: "Hide & Seek", buyPrice: 8.25, price: 10, stock: 19, soldTotal: 1 },
+        { id: "ly", name: "Lays", buyPrice: 4.50, price: 5, stock: 12, soldTotal: 0 },
+        { id: "tm", name: "Tedha Medha", buyPrice: 4.50, price: 5, stock: 11, soldTotal: 25 },
+        { id: "kk", name: "Kurkure", buyPrice: 4.50, price: 5, stock: 9, soldTotal: 15 },
+        { id: "ch", name: "Chatori", buyPrice: 4.17, price: 5, stock: 8, soldTotal: 4 },
+        { id: "kv", name: "Kurves", buyPrice: 4.50, price: 5, stock: 3, soldTotal: 11 },
+        { id: "mn", name: "Munch", buyPrice: 4.53, price: 5, stock: 0, soldTotal: 64 }
+      ],
+      parties: [
+        { name: "Cash Customer", phone: "Walk-in Retail", udhaar: 0 },
+        { name: "Chhota Bhai", phone: "Family / NEET Aspirant", udhaar: 0 }
+      ],
+      txns: [
+        {
+          id: "EXT-009",
+          type: "extra",
+          party: "Extra Paisa (Galla Surplus)",
+          mode: "Cash",
+          amount: 5,
+          profit: 0,
+          desc: "143 tha usme 5 extra tha toh 148 hua",
+          date: "Latest Update",
+          dayKey: "baseline",
+          lines: []
+        },
+        {
+          id: "INV-008",
+          type: "sale",
+          party: "Cash Customer",
+          mode: "Cash",
+          amount: 185,
+          profit: 18.36,
+          dueStatus: "PAID",
+          desc: "Restock (₹1,090) ke baad ki bikri (35 pcs)",
+          date: "Batch 2 & 3 Sales",
+          dayKey: "baseline",
+          lines: [
+            { name: "Munch (Batch 2)", qty: 32, price: 5, total: 160 },
+            { name: "Dairy Milk", qty: 1, price: 10, total: 10 },
+            { name: "Hide & Seek", qty: 1, price: 10, total: 10 },
+            { name: "Tedha Medha (Batch 3)", qty: 1, price: 5, total: 5 }
+          ]
+        },
+        {
+          id: "PUR-007",
+          type: "purchase",
+          party: "Wholesale Restock (Jeb Se)",
+          mode: "Pocket",
+          amount: 1090,
+          profit: 0,
+          desc: "Dairy Milk 56 (₹500), 5 Star 40 (₹375), Hide & Seek 20 (₹165), Lays 12 (₹54)",
+          date: "Restock Log",
+          dayKey: "baseline",
+          lines: []
+        },
+        {
+          id: "EXP-006",
+          type: "expense",
+          party: "Babul",
+          mode: "Galla Cash",
+          amount: 20,
+          profit: 0,
+          desc: "Babul ko ₹20 diya (Kharch)",
+          date: "Earlier Register Log",
+          dayKey: "baseline",
+          lines: []
+        },
+        {
+          id: "EXP-005",
+          type: "expense",
+          party: "Babul",
+          mode: "Initial Stock Hisaab",
+          amount: 10,
+          profit: 0,
+          desc: "Babul ko ₹10 diya (Kharch)",
+          date: "Initial Batch Log",
+          dayKey: "baseline",
+          lines: []
+        },
+        {
+          id: "PUR-004",
+          type: "purchase",
+          party: "Galla Se Maal Kharid (3 Batches)",
+          mode: "Galla",
+          amount: 442,
+          profit: 0,
+          desc: "₹253 (Munch 32, TM 12, Kurkure 12) + ₹54 (TM 12) + ₹135 (Perk 30)",
+          date: "Galla Purchase Log",
+          dayKey: "baseline",
+          lines: []
+        },
+        {
+          id: "INV-003",
+          type: "sale",
+          party: "Cash Customer",
+          mode: "Cash",
+          amount: 430,
+          profit: 43.36,
+          dueStatus: "PAID",
+          desc: "Shuruati Batch ki bikri (86 pcs)",
+          date: "Batch 1 Sales",
+          dayKey: "baseline",
+          lines: [
+            { name: "Munch (Batch 1)", qty: 32, price: 5, total: 160 },
+            { name: "Tedha Medha (Batch 1 & 2)", qty: 24, price: 5, total: 120 },
+            { name: "Kurkure", qty: 15, price: 5, total: 75 },
+            { name: "Kurves", qty: 11, price: 5, total: 55 },
+            { name: "Chatori", qty: 4, price: 5, total: 20 }
+          ]
+        },
+        {
+          id: "PUR-001",
+          type: "purchase",
+          party: "Initial Stock Kharid (Jeb Se)",
+          mode: "Pocket",
+          amount: 366,
+          profit: 0,
+          desc: "Chatori 12 (₹50), Tedha Medha 12 (₹54), Kurves 14 (₹63), Kurkure 12 (₹54), Munch 32 (₹145)",
+          date: "Opening Stock",
+          dayKey: "baseline",
+          lines: []
+        }
+      ],
+      undoStack: [],
+      redoStack: []
+    };
+
+    let db = loadDB();
+    let cart = {};
+    let currentTxnFilter = "all";
+    let calcExpr = "";
+
+    function sanitizeData(obj) {
+      if (!obj.undoStack) obj.undoStack = [];
+      if (!obj.redoStack) obj.redoStack = [];
+      if (Array.isArray(obj.parties)) {
+        obj.parties = obj.parties.filter(p => p.name.trim().toLowerCase() !== "babul");
+      }
+      if (Array.isArray(obj.txns)) {
+        obj.txns.forEach(t => {
+          if (t.party && t.party.trim().toLowerCase() === "babul" && t.type === "udhaar") {
+            t.type = "expense";
+            t.mode = (t.mode || "Galla Cash").replace("Diya", "").trim() || "Galla Cash";
+            t.desc = (t.desc || "").replace("baaki", "diya (Kharch)");
+            delete t.dueStatus;
+          }
+        });
+        const expSum = obj.txns.filter(t => t.type === "expense").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        if (expSum > 0) obj.totalExpenses = expSum;
+      }
+      return obj;
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return sanitizeData(JSON.parse(raw));
+        }
+      } catch (e) {}
+      return sanitizeData(JSON.parse(JSON.stringify(INITIAL_DATA)));
+    }
+
+    function snapshotState() {
+      return JSON.stringify({
+        cash: db.cash,
+        upiBalance: db.upiBalance,
+        extraCashTotal: db.extraCashTotal,
+        pocketInvested: db.pocketInvested,
+        totalExpenses: db.totalExpenses,
+        invoiceCounter: db.invoiceCounter,
+        items: db.items,
+        parties: db.parties,
+        txns: db.txns
+      });
+    }
+
+    function pushUndo() {
+      if (!db.undoStack) db.undoStack = [];
+      db.undoStack.push(snapshotState());
+      if (db.undoStack.length > 30) db.undoStack.shift();
+      db.redoStack = []; // clear redo stack on any new change
+    }
+
+    function undoLast() {
+      if (!db.undoStack || !db.undoStack.length) return showToast("Undo ke liye koi entry nahi hai");
+      if (!db.redoStack) db.redoStack = [];
+      db.redoStack.push(snapshotState());
+      const prev = JSON.parse(db.undoStack.pop());
+      Object.assign(db, prev);
+      saveDB("↩ Undo ho gaya!", false);
+    }
+
+    function redoLast() {
+      if (!db.redoStack || !db.redoStack.length) return showToast("Redo ke liye koi entry nahi hai");
+      if (!db.undoStack) db.undoStack = [];
+      db.undoStack.push(snapshotState());
+      const next = JSON.parse(db.redoStack.pop());
+      Object.assign(db, next);
+      saveDB("↪ Redo ho gaya!", false);
+    }
+
+    function setSyncBadge(text, bg) {
+      const btn = document.getElementById("syncStatusBtn");
+      if (!btn) return;
+      btn.textContent = text;
+      btn.style.background = bg || "rgba(255,255,255,0.14)";
+    }
+
+    async function pushToCloud() {
+      if (!GAS_WEBAPP_URL) return;
+      setSyncBadge("⏳", "rgba(245,158,11,0.35)");
+      try {
+        const cleanCopy = { ...db, undoStack: [], redoStack: [] };
+        await fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(cleanCopy)
+        });
+        setSyncBadge("☁️✓", "rgba(22,163,74,0.4)");
+      } catch (e) {
+        setSyncBadge("⚠️", "rgba(220,38,38,0.4)");
+      }
+    }
+
+    async function syncFromCloud(manual = false) {
+      if (!GAS_WEBAPP_URL) return;
+      setSyncBadge("🔄", "rgba(37,99,235,0.4)");
+      try {
+        const res = await fetch(GAS_WEBAPP_URL + "?t=" + Date.now());
+        const cloudData = await res.json();
+        if (cloudData && cloudData.init === true) {
+          await pushToCloud();
+          if (manual) showToast("☁️ Data uploaded to Google Sheet!");
+          return;
+        }
+        if (cloudData && typeof cloudData.cash === "number" && Array.isArray(cloudData.items)) {
+          const keepUndo = db.undoStack || [];
+          const keepRedo = db.redoStack || [];
+          db = sanitizeData(cloudData);
+          db.undoStack = keepUndo;
+          db.redoStack = keepRedo;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          renderAll();
+          setSyncBadge("☁️✓", "rgba(22,163,74,0.4)");
+          if (manual) showToast("☁️ Synced from Google Sheet!");
+        } else {
+          setSyncBadge("☁️", "rgba(255,255,255,0.14)");
+        }
+      } catch (e) {
+        setSyncBadge("⚠️", "rgba(220,38,38,0.4)");
+        if (manual) showToast("⚠️ Offline mode (local data active)");
+      }
+    }
+
+    function saveDB(toastText, clearRedo = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      renderAll();
+      if (toastText) showToast(toastText);
+      pushToCloud();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toastMsg");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function todayKeyStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function nowFormatted() {
+      return new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function fmtRs(num) {
+      const rounded = Math.round((num + Number.EPSILON) * 100) / 100;
+      return Number.isInteger(rounded) ? rounded.toLocaleString("en-IN") : rounded.toFixed(2);
+    }
+
+    /* NAVIGATION */
+    function openTab(tabName) {
+      document.querySelectorAll(".tab-page").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      const nav = document.getElementById("nav-" + tabName);
+      if (nav) nav.classList.add("active");
+      renderAll();
+    }
+
+    function closeModals() {
+      document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+    }
+
+    /* 1. SALE BILLING POS */
+    function openSaleModal() {
+      cart = {};
+      document.getElementById("saleDiscount").value = "0";
+      document.getElementById("cashGivenInput").value = "";
+      document.getElementById("salePartyInput").value = "Cash Customer";
+      document.getElementById("saleMode").value = "Cash";
+      document.getElementById("nextInvNo").textContent = String(db.invoiceCounter).padStart(3, "0");
+
+      const dl = document.getElementById("partyDatalist");
+      dl.innerHTML = db.parties.map(p => `<option value="${p.name}">`).join("");
+
+      renderPosGrid();
+      document.getElementById("saleModal").classList.add("open");
+    }
+
+    function renderPosGrid() {
+      const grid = document.getElementById("posGrid");
+      let totalQty = 0, rawTotal = 0, estProfit = 0;
+
+      grid.innerHTML = db.items.map(item => {
+        const q = cart[item.id] || 0;
+        totalQty += q;
+        rawTotal += q * item.price;
+        estProfit += q * (item.price - (item.buyPrice || 0));
+        const out = item.stock <= 0;
+        return `
+          <div class="pos-item ${q > 0 ? "selected" : ""} ${out ? "disabled" : ""}">
+            <div>
+              <div class="pos-name">${item.name}</div>
+              <div class="pos-sub">₹${item.price} • Stock: ${item.stock}</div>
+            </div>
+            <div class="qty-stepper">
+              <button class="step-btn" onclick="updateCart('${item.id}', -1)" ${q <= 0 ? "disabled" : ""}>-</button>
+              <span style="font-weight:700;min-width:16px;text-align:center;">${q}</span>
+              <button class="step-btn plus" onclick="updateCart('${item.id}', 1)" ${item.stock - q <= 0 ? "disabled" : ""}>+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const discount = Math.max(0, parseFloat(document.getElementById("saleDiscount").value) || 0);
+      const netTotal = Math.max(0, rawTotal - discount);
+      const netBillProfit = estProfit - discount;
+
+      document.getElementById("billQtyCount").textContent = totalQty;
+      document.getElementById("billGrandTotal").textContent = fmtRs(netTotal);
+      document.getElementById("billEstProfit").textContent = fmtRs(netBillProfit);
+
+      const given = parseFloat(document.getElementById("cashGivenInput").value) || 0;
+      const changeBox = document.getElementById("changeReturnBox");
+      if (given > 0 && netTotal > 0) {
+        changeBox.style.display = "flex";
+        const diff = given - netTotal;
+        document.getElementById("changeReturnVal").textContent = diff >= 0 ? `₹${fmtRs(diff)} Wapas Dein` : `₹${fmtRs(Math.abs(diff))} Aur Lene Hain`;
+      } else {
+        changeBox.style.display = "none";
+      }
+    }
+
+    function updateCart(id, delta) {
+      const item = db.items.find(i => i.id === id);
+      if (!item) return;
+      const next = (cart[id] || 0) + delta;
+      if (next < 0 || next > item.stock) return;
+      if (next === 0) delete cart[id];
+      else cart[id] = next;
+      renderPosGrid();
+    }
+
+    function clearCart() {
+      cart = {};
+      document.getElementById("saleDiscount").value = "0";
+      document.getElementById("cashGivenInput").value = "";
+      renderPosGrid();
+    }
+
+    function saveSaleBill() {
+      const entries = Object.entries(cart);
+      if (!entries.length) return alert("Kam se kam 1 item select karein.");
+
+      const partyName = (document.getElementById("salePartyInput").value || "Cash Customer").trim();
+      const mode = document.getElementById("saleMode").value;
+      const discount = Math.max(0, parseFloat(document.getElementById("saleDiscount").value) || 0);
+
+      pushUndo();
+
+      let partyObj = db.parties.find(p => p.name.toLowerCase() === partyName.toLowerCase());
+      if (!partyObj) {
+        partyObj = { name: partyName, phone: "Customer", udhaar: 0 };
+        db.parties.push(partyObj);
+      }
+
+      let rawTotal = 0, rawProfit = 0;
+      const lines = [];
+      const descParts = [];
+
+      entries.forEach(([id, qty]) => {
+        const item = db.items.find(i => i.id === id);
+        item.stock -= qty;
+        item.soldTotal = (item.soldTotal || 0) + qty;
+        const lineTotal = qty * item.price;
+        const lineProfit = qty * (item.price - (item.buyPrice || 0));
+        rawTotal += lineTotal;
+        rawProfit += lineProfit;
+        lines.push({ name: item.name, qty, price: item.price, total: lineTotal });
+        descParts.push(`${qty}× ${item.name} (₹${lineTotal})`);
+      });
+
+      const grandTotal = Math.max(0, rawTotal - discount);
+      const billProfit = Math.round((rawProfit - discount) * 100) / 100;
+
+      if (mode === "Cash") db.cash += grandTotal;
+      else if (mode === "UPI") db.upiBalance = (db.upiBalance || 0) + grandTotal;
+      else if (mode === "Udhaar") partyObj.udhaar = (partyObj.udhaar || 0) + grandTotal;
+
+      const invId = "INV-" + String(db.invoiceCounter++).padStart(3, "0");
+      const discNote = discount > 0 ? ` | Discount: -₹${discount}` : "";
+      const newTxn = {
+        id: invId,
+        type: mode === "Udhaar" ? "udhaar" : "sale",
+        party: partyObj.name,
+        mode,
+        amount: grandTotal,
+        discount,
+        profit: billProfit,
+        dueStatus: mode === "Udhaar" ? "UNPAID" : "PAID",
+        desc: descParts.join(", ") + discNote,
+        date: nowFormatted(),
+        dayKey: todayKeyStr(),
+        lines
+      };
+      db.txns.unshift(newTxn);
+      saveDB(`✅ Bill ${invId} Saved (${mode} ₹${grandTotal})`);
+      closeModals();
+      showReceipt(newTxn);
+    }
+
+    /* 2. EDIT / SET EXTRA PAISA */
+    function openEditExtraModal() {
+      const cur = db.extraCashTotal || 0;
+      document.getElementById("curExtraDisp").textContent = fmtRs(cur);
+      document.getElementById("editExtraTotalInput").value = cur;
+      document.getElementById("adjustGallaOnExtra").value = "yes";
+      document.getElementById("editExtraNote").value = "Extra cash adjustment in Galla";
+      document.getElementById("editExtraModal").classList.add("open");
+    }
+
+    function saveEditedExtra() {
+      const newExtra = parseFloat(document.getElementById("editExtraTotalInput").value);
+      if (isNaN(newExtra) || newExtra < 0) return alert("Sahi amount daalein.");
+
+      const adjustGalla = document.getElementById("adjustGallaOnExtra").value === "yes";
+      const note = document.getElementById("editExtraNote").value.trim() || "Extra Paisa Updated";
+      const oldExtra = db.extraCashTotal || 0;
+      const diff = newExtra - oldExtra;
+
+      pushUndo();
+      db.extraCashTotal = newExtra;
+      if (adjustGalla && diff !== 0) {
+        db.cash += diff;
+      }
+
+      // Update existing EXT-009 if present, or log update
+      const extTxn = db.txns.find(t => t.type === "extra");
+      if (extTxn) {
+        extTxn.amount = newExtra;
+        extTxn.desc = note;
+        extTxn.date = nowFormatted();
+      } else if (newExtra > 0) {
+        db.txns.unshift({
+          id: "EXT-" + String(db.invoiceCounter++).padStart(3, "0"),
+          type: "extra",
+          party: "Extra Paisa (Galla Surplus)",
+          mode: "Cash",
+          amount: newExtra,
+          profit: 0,
+          desc: note,
+          date: nowFormatted(),
+          dayKey: todayKeyStr(),
+          lines: []
+        });
+      }
+
+      saveDB(`✨ Extra Paisa updated to ₹${fmtRs(newExtra)}`);
+      closeModals();
+    }
+
+    /* 3. UNIVERSAL TRANSACTION EDITOR (EDIT OR DELETE ANY HISTORY ENTRY) */
+    function openEditTxnModal(id) {
+      const t = db.txns.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById("etId").value = t.id;
+      document.getElementById("etParty").value = t.party;
+      document.getElementById("etAmount").value = t.amount;
+      document.getElementById("etMode").value = t.mode;
+      document.getElementById("etProfit").value = t.profit || 0;
+      document.getElementById("etDesc").value = t.desc;
+      document.getElementById("etDate").value = t.date;
+      document.getElementById("etSyncBalances").value = "yes";
+      document.getElementById("editTxnModal").classList.add("open");
+    }
+
+    function saveEditedTxn() {
+      const id = document.getElementById("etId").value;
+      const t = db.txns.find(x => x.id === id);
+      if (!t) return;
+
+      const newParty = document.getElementById("etParty").value.trim() || t.party;
+      const newAmt = parseFloat(document.getElementById("etAmount").value);
+      const newMode = document.getElementById("etMode").value.trim() || t.mode;
+      const newProfit = parseFloat(document.getElementById("etProfit").value) || 0;
+      const newDesc = document.getElementById("etDesc").value.trim();
+      const newDate = document.getElementById("etDate").value.trim() || t.date;
+      const syncBal = document.getElementById("etSyncBalances").value === "yes";
+
+      if (isNaN(newAmt) || newAmt < 0) return alert("Sahi amount daalein.");
+
+      pushUndo();
+      const diff = newAmt - t.amount;
+
+      if (syncBal && diff !== 0) {
+        if (t.type === "sale") {
+          if (t.mode.toLowerCase().includes("upi")) db.upiBalance = (db.upiBalance || 0) + diff;
+          else db.cash += diff;
+        } else if (t.type === "extra") {
+          db.extraCashTotal = Math.max(0, (db.extraCashTotal || 0) + diff);
+          db.cash += diff;
+        } else if (t.type === "expense") {
+          db.totalExpenses = Math.max(0, (db.totalExpenses || 0) + diff);
+          const m = (t.mode || "").toLowerCase();
+          if (m.includes("upi")) db.upiBalance = (db.upiBalance || 0) - diff;
+          else if (m.includes("pocket") || m.includes("jeb")) db.pocketInvested = Math.max(0, (db.pocketInvested || 0) + diff);
+          else db.cash -= diff;
+        } else if (t.type === "udhaar" && t.dueStatus === "UNPAID") {
+          const p = db.parties.find(x => x.name.toLowerCase() === t.party.toLowerCase());
+          if (p) p.udhaar = Math.max(0, (p.udhaar || 0) + diff);
+          if (t.mode.toLowerCase().includes("galla")) db.cash -= diff;
+        } else if (t.type === "purchase") {
+          if (t.mode.toLowerCase().includes("galla")) db.cash -= diff;
+          else if (t.mode.toLowerCase().includes("pocket")) db.pocketInvested = Math.max(0, (db.pocketInvested || 0) + diff);
+        }
+      }
+
+      t.party = newParty;
+      t.amount = newAmt;
+      t.mode = newMode;
+      t.profit = newProfit;
+      t.desc = newDesc;
+      t.date = newDate;
+
+      saveDB(`✏️ Entry ${t.id} updated`);
+      closeModals();
+    }
+
+    function deleteCurrentTxn() {
+      const id = document.getElementById("etId").value;
+      const idx = db.txns.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const t = db.txns[idx];
+      if (!confirm(`Kya aap "${t.party} (₹${t.amount})" ko history se delete karna chahte hain?`)) return;
+
+      const syncBal = document.getElementById("etSyncBalances").value === "yes";
+      pushUndo();
+
+      if (syncBal) {
+        const m = (t.mode || "").toLowerCase();
+        if (t.type === "sale") {
+          if (Array.isArray(t.lines)) {
+            t.lines.forEach(l => {
+              const item = db.items.find(i => i.name.toLowerCase() === (l.name || "").toLowerCase());
+              if (item) {
+                item.stock += (Number(l.qty) || 0);
+                item.soldTotal = Math.max(0, (item.soldTotal || 0) - (Number(l.qty) || 0));
+              }
+            });
+          }
+          if (m.includes("upi")) db.upiBalance = (db.upiBalance || 0) - t.amount;
+          else db.cash -= t.amount;
+        } else if (t.type === "purchase") {
+          if (Array.isArray(t.lines)) {
+            t.lines.forEach(l => {
+              const item = db.items.find(i => i.name.toLowerCase() === (l.name || "").toLowerCase());
+              if (item) item.stock = Math.max(0, item.stock - (Number(l.qty) || 0));
+            });
+          }
+          if (m.includes("upi")) db.upiBalance = (db.upiBalance || 0) + t.amount;
+          else if (m.includes("pocket") || m.includes("jeb")) db.pocketInvested = Math.max(0, (db.pocketInvested || 0) - t.amount);
+          else db.cash += t.amount;
+        } else if (t.type === "extra") {
+          db.extraCashTotal = Math.max(0, (db.extraCashTotal || 0) - t.amount);
+          if (m.includes("upi")) db.upiBalance = (db.upiBalance || 0) - t.amount;
+          else db.cash -= t.amount;
+        } else if (t.type === "expense") {
+          db.totalExpenses = Math.max(0, (db.totalExpenses || 0) - t.amount);
+          if (m.includes("upi")) db.upiBalance = (db.upiBalance || 0) + t.amount;
+          else if (m.includes("pocket") || m.includes("jeb")) db.pocketInvested = Math.max(0, (db.pocketInvested || 0) - t.amount);
+          else db.cash += t.amount;
+        } else if (t.type === "udhaar" && t.dueStatus === "UNPAID") {
+          const p = db.parties.find(x => x.name.toLowerCase() === t.party.toLowerCase());
+          if (p) p.udhaar = Math.max(0, (p.udhaar || 0) - t.amount);
+          if (m.includes("upi")) db.upiBalance = (db.upiBalance || 0) + t.amount;
+          else if (m.includes("galla")) db.cash += t.amount;
+        }
+      }
+
+      db.txns.splice(idx, 1);
+      saveDB(`🗑 Deleted ${t.id} — Stock & balances updated`);
+      closeModals();
+    }
+
+    /* 4. DIRECT EDIT ALL BALANCES */
+    function openEditBalancesModal() {
+      document.getElementById("ebCash").value = db.cash;
+      document.getElementById("ebUpi").value = db.upiBalance || 0;
+      document.getElementById("ebExtra").value = db.extraCashTotal || 0;
+      document.getElementById("ebPocket").value = db.pocketInvested || 0;
+      document.getElementById("ebExpense").value = db.totalExpenses || 0;
+      document.getElementById("editBalancesModal").classList.add("open");
+    }
+
+    function saveEditedBalances() {
+      pushUndo();
+      db.cash = parseFloat(document.getElementById("ebCash").value) || 0;
+      db.upiBalance = parseFloat(document.getElementById("ebUpi").value) || 0;
+      db.extraCashTotal = parseFloat(document.getElementById("ebExtra").value) || 0;
+      db.pocketInvested = parseFloat(document.getElementById("ebPocket").value) || 0;
+      db.totalExpenses = parseFloat(document.getElementById("ebExpense").value) || 0;
+      saveDB("✅ All balances updated!");
+      closeModals();
+    }
+
+    /* 5. GIVE CASH / DUE TO BABUL OR ANY PERSON */
+    function openGiveDueModal(defaultName = "Babul") {
+      document.getElementById("givePartyInput").value = defaultName;
+      document.getElementById("giveAmt").value = "";
+      document.getElementById("giveSource").value = "Galla";
+      document.getElementById("giveNote").value = "";
+      const dl = document.getElementById("partyDatalist2");
+      dl.innerHTML = db.parties.map(p => `<option value="${p.name}">`).join("");
+      document.getElementById("giveDueModal").classList.add("open");
+    }
+
+    function saveGiveDue() {
+      const name = (document.getElementById("givePartyInput").value || "Babul").trim();
+      const amt = parseFloat(document.getElementById("giveAmt").value);
+      const source = document.getElementById("giveSource").value;
+      const note = document.getElementById("giveNote").value.trim() || `${name} ko cash diya`;
+
+      if (!amt || amt <= 0) return alert("Sahi amount daalein.");
+      pushUndo();
+
+      let partyObj = db.parties.find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (!partyObj) {
+        partyObj = { name, phone: "Customer", udhaar: 0 };
+        db.parties.push(partyObj);
+      }
+      partyObj.udhaar = (partyObj.udhaar || 0) + amt;
+
+      if (source === "Galla") db.cash -= amt;
+      else if (source === "UPI") db.upiBalance = (db.upiBalance || 0) - amt;
+      else db.pocketInvested = (db.pocketInvested || 0) + amt;
+
+      db.txns.unshift({
+        id: "DUE-" + String(db.invoiceCounter++).padStart(3, "0"),
+        type: "udhaar",
+        party: partyObj.name,
+        mode: `${source} Se Diya`,
+        amount: amt,
+        profit: 0,
+        dueStatus: "UNPAID",
+        desc: `${note} (${source} se ₹${amt} diya • Baaki Due: ₹${partyObj.udhaar})`,
+        date: nowFormatted(),
+        dayKey: todayKeyStr(),
+        lines: []
+      });
+
+      saveDB(`🤝 ₹${amt} added to ${partyObj.name}'s Dues`);
+      closeModals();
+    }
+
+    /* 6. CLEAR CUSTOMER DUES */
+    function openClearDueModal(partyIdx) {
+      const p = db.parties[partyIdx];
+      if (!p || p.udhaar <= 0) return;
+      document.getElementById("duePartyIndex").value = partyIdx;
+      document.getElementById("duePartyNameDisplay").textContent = p.name;
+      document.getElementById("dueRemainingDisplay").textContent = fmtRs(p.udhaar);
+      document.getElementById("duePayAmount").value = p.udhaar;
+      document.getElementById("duePayMode").value = "Cash";
+      document.getElementById("duePayNote").value = "";
+      document.getElementById("clearDueModal").classList.add("open");
+    }
+
+    function submitClearDue() {
+      const idx = parseInt(document.getElementById("duePartyIndex").value, 10);
+      const p = db.parties[idx];
+      if (!p) return;
+
+      const amt = parseFloat(document.getElementById("duePayAmount").value);
+      const mode = document.getElementById("duePayMode").value;
+      const note = document.getElementById("duePayNote").value.trim();
+
+      if (!amt || amt <= 0) return alert("Sahi amount daalein.");
+
+      pushUndo();
+      p.udhaar = Math.max(0, Math.round((p.udhaar - amt) * 100) / 100);
+
+      if (mode === "Cash") db.cash += amt;
+      else db.upiBalance = (db.upiBalance || 0) + amt;
+
+      if (p.udhaar === 0) {
+        db.txns.forEach(t => {
+          if (t.party.toLowerCase() === p.name.toLowerCase() && t.dueStatus === "UNPAID") {
+            t.dueStatus = "CLEARED";
+          }
+        });
+      }
+
+      db.txns.unshift({
+        id: "CLR-" + String(db.invoiceCounter++).padStart(3, "0"),
+        type: "sale",
+        party: `${p.name} (Dues Cleared)`,
+        mode,
+        amount: amt,
+        profit: 0,
+        desc: `${note ? note + " • " : ""}${p.name} ne dues jama kiya (${mode}) • Baaki Due: ₹${fmtRs(p.udhaar)}`,
+        date: nowFormatted(),
+        dayKey: todayKeyStr(),
+        lines: []
+      });
+
+      saveDB(`✅ ₹${amt} Dues Cleared (${p.name})`);
+      closeModals();
+    }
+
+    /* 7. ADD NEW ITEM */
+    function openNewItemModal() {
+      document.getElementById("niName").value = "";
+      document.getElementById("niBuyPrice").value = "4.50";
+      document.getElementById("niSalePrice").value = "5";
+      document.getElementById("niStock").value = "12";
+      document.getElementById("niSource").value = "Pocket";
+      updateNewItemPreview();
+      document.getElementById("newItemModal").classList.add("open");
+    }
+
+    function updateNewItemPreview() {
+      const buy = parseFloat(document.getElementById("niBuyPrice").value) || 0;
+      const sale = parseFloat(document.getElementById("niSalePrice").value) || 0;
+      const qty = parseInt(document.getElementById("niStock").value, 10) || 0;
+      const unitProfit = sale - buy;
+      const pct = buy > 0 ? ((unitProfit / buy) * 100).toFixed(1) : "0";
+      const batchProfit = unitProfit * qty;
+      const batchCost = buy * qty;
+
+      const box = document.getElementById("niProfitPreview");
+      box.style.background = unitProfit >= 0 ? "var(--green-bg)" : "var(--red-bg)";
+      box.style.color = unitProfit >= 0 ? "#14532d" : "#7f1d1d";
+      box.innerHTML = `
+        <span>1 Pc Profit: ₹${fmtRs(unitProfit)} (${pct}%)</span>
+        <span>Cost: ₹${fmtRs(batchCost)} | Profit: ₹${fmtRs(batchProfit)}</span>
+      `;
+    }
+
+    function saveNewItem() {
+      const name = document.getElementById("niName").value.trim();
+      const buyPrice = parseFloat(document.getElementById("niBuyPrice").value) || 0;
+      const salePrice = parseFloat(document.getElementById("niSalePrice").value) || 0;
+      const stock = parseInt(document.getElementById("niStock").value, 10) || 0;
+      const source = document.getElementById("niSource").value;
+
+      if (!name || salePrice <= 0) return alert("Item ka naam aur Sale Rate daalein.");
+
+      pushUndo();
+      const totalCost = Math.round(buyPrice * stock * 100) / 100;
+      db.items.push({ id: "itm_" + Date.now(), name, buyPrice, price: salePrice, stock, soldTotal: 0 });
+
+      if (stock > 0 && totalCost > 0) {
+        if (source === "Galla") db.cash -= totalCost;
+        else if (source === "UPI") db.upiBalance = (db.upiBalance || 0) - totalCost;
+        else if (source === "Pocket") db.pocketInvested = (db.pocketInvested || 0) + totalCost;
+
+        db.txns.unshift({
+          id: "PUR-" + String(db.invoiceCounter++).padStart(3, "0"),
+          type: "purchase",
+          party: `New Item: ${name}`,
+          mode: source,
+          amount: totalCost,
+          profit: 0,
+          desc: `${stock} pcs @ Buy ₹${buyPrice} | Sale ₹${salePrice} (Margin ₹${fmtRs(salePrice - buyPrice)}/pc)`,
+          date: nowFormatted(),
+          dayKey: todayKeyStr(),
+          lines: []
+        });
+      }
+
+      saveDB(`✅ ${name} added!`);
+      closeModals();
+    }
+
+    /* 8. RESTOCK EXISTING ITEM */
+    function openPurchaseModal(preselectId) {
+      const sel = document.getElementById("purItem");
+      sel.innerHTML = db.items.map(i => `<option value="${i.id}">${i.name} (Stock: ${i.stock})</option>`).join("");
+      if (preselectId) sel.value = preselectId;
+      onPurItemChange();
+      document.getElementById("purchaseModal").classList.add("open");
+    }
+
+    function onPurItemChange() {
+      const id = document.getElementById("purItem").value;
+      const item = db.items.find(i => i.id === id);
+      if (item) {
+        document.getElementById("purUnitBuy").value = item.buyPrice || 4.5;
+        calcPurTotal();
+      }
+    }
+
+    function calcPurTotal() {
+      const qty = parseInt(document.getElementById("purQty").value, 10) || 0;
+      const rate = parseFloat(document.getElementById("purUnitBuy").value) || 0;
+      document.getElementById("purCost").value = Math.round(qty * rate * 100) / 100;
+    }
+
+    function savePurchase() {
+      const id = document.getElementById("purItem").value;
+      const qty = parseInt(document.getElementById("purQty").value, 10);
+      const unitBuy = parseFloat(document.getElementById("purUnitBuy").value) || 0;
+      const cost = parseFloat(document.getElementById("purCost").value) || 0;
+      const source = document.getElementById("purSource").value;
+
+      if (!qty || qty <= 0) return alert("Valid quantity daalein.");
+      const item = db.items.find(i => i.id === id);
+
+      pushUndo();
+      item.stock += qty;
+      if (unitBuy > 0) item.buyPrice = unitBuy;
+
+      if (source === "Galla" && cost > 0) db.cash -= cost;
+      else if (source === "UPI" && cost > 0) db.upiBalance = (db.upiBalance || 0) - cost;
+      else if (source === "Pocket" && cost > 0) db.pocketInvested = (db.pocketInvested || 0) + cost;
+
+      db.txns.unshift({
+        id: "PUR-" + String(db.invoiceCounter++).padStart(3, "0"),
+        type: "purchase",
+        party: `Restock: ${item.name}`,
+        mode: source,
+        amount: cost,
+        profit: 0,
+        desc: `+${qty} pcs added @ ₹${unitBuy}/pc (New Stock: ${item.stock})`,
+        date: nowFormatted(),
+        dayKey: todayKeyStr(),
+        lines: []
+      });
+      saveDB(`📦 +${qty} ${item.name} added`);
+      closeModals();
+    }
+
+    /* 9. EXPENSE */
+    function openExpenseModal() {
+      document.getElementById("expNote").value = "";
+      document.getElementById("expAmt").value = "";
+      document.getElementById("expenseModal").classList.add("open");
+    }
+
+    function saveExpense() {
+      const note = document.getElementById("expNote").value.trim() || "Shop Expense";
+      const amt = parseFloat(document.getElementById("expAmt").value);
+      const source = document.getElementById("expSource").value;
+
+      if (!amt || amt <= 0) return alert("Sahi kharch amount daalein.");
+      pushUndo();
+
+      db.totalExpenses = (db.totalExpenses || 0) + amt;
+      if (source === "Galla") db.cash -= amt;
+      else if (source === "UPI") db.upiBalance = (db.upiBalance || 0) - amt;
+      else db.pocketInvested = (db.pocketInvested || 0) + amt;
+
+      db.txns.unshift({
+        id: "EXP-" + String(db.invoiceCounter++).padStart(3, "0"),
+        type: "expense",
+        party: note,
+        mode: source,
+        amount: amt,
+        profit: 0,
+        desc: `Shop Expense (${source} se bhugtan)`,
+        date: nowFormatted(),
+        dayKey: todayKeyStr(),
+        lines: []
+      });
+      saveDB(`💸 Expense ₹${amt} saved`);
+      closeModals();
+    }
+
+    /* 10. EDIT / DELETE ITEM */
+    function openEditItem(id) {
+      const item = db.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById("editItemId").value = item.id;
+      document.getElementById("editItemName").value = item.name;
+      document.getElementById("editItemBuy").value = item.buyPrice || 0;
+      document.getElementById("editItemSale").value = item.price;
+      document.getElementById("editItemStock").value = item.stock;
+      document.getElementById("editItemSold").value = item.soldTotal || 0;
+      document.getElementById("editItemModal").classList.add("open");
+    }
+
+    function saveEditedItem() {
+      const id = document.getElementById("editItemId").value;
+      const item = db.items.find(i => i.id === id);
+      if (!item) return;
+      pushUndo();
+      item.name = document.getElementById("editItemName").value.trim() || item.name;
+      item.buyPrice = parseFloat(document.getElementById("editItemBuy").value) || 0;
+      item.price = parseFloat(document.getElementById("editItemSale").value) || item.price;
+      item.stock = parseInt(document.getElementById("editItemStock").value, 10) || 0;
+      item.soldTotal = parseInt(document.getElementById("editItemSold").value, 10) || 0;
+      saveDB(`✏️ ${item.name} updated`);
+      closeModals();
+    }
+
+    function deleteCurrentItem() {
+      const id = document.getElementById("editItemId").value;
+      const idx = db.items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const item = db.items[idx];
+      if (!confirm(`Kya aap "${item.name}" ko items list se delete karna chahte hain?`)) return;
+      pushUndo();
+      db.items.splice(idx, 1);
+      saveDB(`🗑 ${item.name} deleted (Undo available)`);
+      closeModals();
+    }
+
+    /* 11. CALCULATOR */
+    function openCalculatorModal() {
+      calcExpr = "";
+      document.getElementById("calcDisplay").value = "0";
+      document.getElementById("calcModal").classList.add("open");
+    }
+    function calcInput(ch) { calcExpr += ch; document.getElementById("calcDisplay").value = calcExpr; }
+    function calcClear() { calcExpr = ""; document.getElementById("calcDisplay").value = "0"; }
+    function calcEval() {
+      try {
+        const res = Function('"use strict";return (' + calcExpr + ')')();
+        calcExpr = String(Math.round(res * 100) / 100);
+        document.getElementById("calcDisplay").value = calcExpr;
+      } catch (e) { document.getElementById("calcDisplay").value = "Error"; calcExpr = ""; }
+    }
+
+    /* PARTIES */
+    function addPartyPrompt() {
+      const name = prompt("Customer / Party ka naam likhein:");
+      if (!name || !name.trim()) return;
+      const phone = prompt("Mobile number ya note (optional):", "") || "Customer";
+      pushUndo();
+      db.parties.push({ name: name.trim(), phone, udhaar: 0 });
+      saveDB(`👤 ${name.trim()} added`);
+    }
+
+    /* RECEIPT & WHATSAPP */
+    function showReceipt(txn) {
+      const area = document.getElementById("receiptPrintArea");
+      const itemsHtml = txn.lines && txn.lines.length
+        ? txn.lines.map(l => `<div class="rc-row"><span>${l.name} (${l.qty}×₹${l.price})</span><span>₹${l.total}</span></div>`).join("")
+        : `<div>${txn.desc}</div>`;
+
+      area.innerHTML = `
+        <div class="rc-center">
+          <strong>RCM PUC — SHUBHKALA</strong><br/>
+          Bhowara, Ward 35, Madhubani<br/>
+          ----------------------------<br/>
+          <strong>RETAIL CASH MEMO</strong>
+        </div>
+        <div class="rc-line"></div>
+        <div class="rc-row"><span>Bill: ${txn.id}</span><span>${txn.mode}</span></div>
+        <div>Party: ${txn.party}</div>
+        <div>Date: ${txn.date}</div>
+        <div class="rc-line"></div>
+        ${itemsHtml}
+        ${txn.discount > 0 ? `<div class="rc-row"><span>Discount</span><span>-₹${txn.discount}</span></div>` : ""}
+        <div class="rc-line"></div>
+        <div class="rc-row"><strong>GRAND TOTAL</strong><strong>₹${txn.amount}</strong></div>
+        <div class="rc-line"></div>
+        <div class="rc-center">Thank You! Visit Again.</div>
+      `;
+
+      document.getElementById("waReceiptBtn").onclick = () => {
+        const msg = `🧾 *RCM PUC — Retail Bill (${txn.id})*\\nParty: ${txn.party} (${txn.mode})\\nItems: ${txn.desc}\\n*Total: ₹${txn.amount}*\\nThank you!`;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+      };
+
+      document.getElementById("receiptModal").classList.add("open");
+    }
+
+    function viewTxnReceipt(id) {
+      const txn = db.txns.find(t => t.id === id);
+      if (txn) showReceipt(txn);
+    }
+
+    function shareWhatsAppClosing() {
+      const totalPcs = db.items.reduce((s, i) => s + i.stock, 0);
+      const totalSaleVal = db.items.reduce((s, i) => s + i.stock * i.price, 0);
+      const grossProfit = db.items.reduce((s, i) => s + (i.soldTotal || 0) * (i.price - (i.buyPrice || 0)), 0);
+      const netProfit = grossProfit - (db.totalExpenses || 0);
+      const totalUdhaar = db.parties.reduce((s, p) => s + (p.udhaar || 0), 0);
+      const stockLines = db.items.map(i => `• ${i.name}: ${i.stock} pcs`).join("\\n");
+
+      const report = `📊 *RCM PUC Daily Closing Report*\\n` +
+        `📅 ${nowFormatted()}\\n\\n` +
+        `💵 Galla Cash: ₹${fmtRs(db.cash)}\\n` +
+        `📱 UPI Balance: ₹${fmtRs(db.upiBalance || 0)}\\n` +
+        `✨ Extra Paisa: ₹${fmtRs(db.extraCashTotal || 0)}\\n` +
+        `🤝 Baaki Dues (Babul/Udhaar): ₹${fmtRs(totalUdhaar)}\\n` +
+        `📈 Net Profit: ₹${fmtRs(netProfit)}\\n` +
+        `📦 Stock: ${totalPcs} pcs (Value ₹${fmtRs(totalSaleVal)})\\n\\n` +
+        `*Bacha Hua Stock:*\\n${stockLines}`;
+
+      window.open("https://wa.me/?text=" + encodeURIComponent(report), "_blank");
+    }
+
+    /* RENDERING */
+    function setTxnFilter(filter, btn) {
+      currentTxnFilter = filter;
+      document.querySelectorAll("#txnFilterChips .chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderTxns();
+    }
+
+    function txnCardHTML(t) {
+      let tagClass = "tag-sale", tagText = "SALE", amtColor = "var(--green)", sign = "+";
+      if (t.type === "udhaar") {
+        tagClass = t.dueStatus === "CLEARED" ? "tag-sale" : "tag-udhaar";
+        tagText = t.dueStatus === "CLEARED" ? "DUE CLEARED" : "DUE / DIYA";
+        amtColor = t.dueStatus === "CLEARED" ? "var(--green)" : "var(--red)";
+        sign = "";
+      } else if (t.type === "extra") {
+        tagClass = "tag-extra"; tagText = "EXTRA PAISA"; amtColor = "var(--teal)"; sign = "+";
+      } else if (t.type === "purchase") {
+        tagClass = "tag-pur"; tagText = "PURCHASE"; amtColor = "var(--blue)"; sign = "-";
+      } else if (t.type === "expense") {
+        tagClass = "tag-exp"; tagText = "EXPENSE"; amtColor = "var(--red)"; sign = "-";
+      } else if (t.type === "pocket") {
+        tagClass = "tag-pocket"; tagText = "JEB SE"; amtColor = "var(--purple)"; sign = "₹";
+      }
+
+      const itemBreakdown = (t.lines && t.lines.length)
+        ? `<div class="txn-items-list">${t.lines.map(l => `• <strong>${l.name}</strong>: ${l.qty} pcs × ₹${l.price} = ₹${l.total}`).join("<br/>")}</div>`
+        : `<div class="txn-desc">${t.desc}</div>`;
+
+      return `
+        <div class="txn-card">
+          <div class="txn-left">
+            <div class="txn-party">${t.party} <span class="txn-tag ${tagClass}">${tagText}</span></div>
+            ${itemBreakdown}
+            <div class="txn-date">${t.id} • ${t.date}</div>
+          </div>
+          <div class="txn-right">
+            <div class="txn-amt" style="color:${amtColor};">${sign === "₹" ? "₹" : (sign ? sign + "₹" : "₹")}${fmtRs(t.amount)}</div>
+            ${(t.type === "sale" || t.type === "udhaar") && t.profit > 0 ? `<div class="txn-profit-badge">Profit +₹${fmtRs(t.profit)}</div>` : ""}
+            <div class="txn-mode">${t.mode}</div>
+            <div class="txn-actions">
+              <button class="btn-mini-pill" onclick="openEditTxnModal('${t.id}')">✎ Edit</button>
+              ${t.lines && t.lines.length ? `<button class="btn-mini-pill" onclick="viewTxnReceipt('${t.id}')">Receipt</button>` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExpensesTab() {
+      const q = (document.getElementById("expSearch")?.value || "").toLowerCase();
+      const allExps = db.txns.filter(t => t.type === "expense");
+      const filtered = allExps.filter(t =>
+        t.party.toLowerCase().includes(q) ||
+        (t.desc || "").toLowerCase().includes(q) ||
+        (t.mode || "").toLowerCase().includes(q)
+      );
+      const totalExpAmt = allExps.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      if (document.getElementById("expTabTotalVal")) {
+        document.getElementById("expTabTotalVal").textContent = `₹${fmtRs(totalExpAmt)}`;
+      }
+      if (document.getElementById("expTabCountVal")) {
+        document.getElementById("expTabCountVal").textContent = `${allExps.length} entries`;
+      }
+      const listEl = document.getElementById("expenseSectionList");
+      if (listEl) {
+        listEl.innerHTML = filtered.length
+          ? filtered.map(txnCardHTML).join("")
+          : `<div style="text-align:center;padding:18px;color:var(--muted);font-size:0.84rem;">Abhi koi kharch entry nahi hai. Upar "+ Add Kharch" se add karein.</div>`;
+      }
+    }
+
+    function renderTxns() {
+      const q = (document.getElementById("txnSearch").value || "").toLowerCase();
+      const filtered = db.txns.filter(t => {
+        const matchType = currentTxnFilter === "all" || t.type === currentTxnFilter;
+        const linesStr = (t.lines || []).map(l => l.name).join(" ").toLowerCase();
+        const matchText = t.party.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.id.toLowerCase().includes(q) || t.mode.toLowerCase().includes(q) || linesStr.includes(q);
+        return matchType && matchText;
+      });
+      document.getElementById("txnTotalCount").textContent = `${filtered.length} entries`;
+      document.getElementById("allTxnList").innerHTML = filtered.map(txnCardHTML).join("");
+    }
+
+    function renderItems() {
+      const q = (document.getElementById("itemSearch").value || "").toLowerCase();
+      const filtered = db.items.filter(i => i.name.toLowerCase().includes(q));
+      document.getElementById("stockList").innerHTML = filtered.map(i => {
+        const buy = i.buyPrice || 0;
+        const margin = i.price - buy;
+        const isLow = i.stock <= 5;
+        return `
+          <div class="stock-row ${isLow ? "low" : ""}">
+            <div>
+              <div class="st-name">
+                ${i.name}
+                <span class="margin-pill">+₹${fmtRs(margin)}/pc</span>
+                ${i.stock === 0 ? `<span class="low-pill">OUT</span>` : (isLow ? `<span class="low-pill">LOW</span>` : "")}
+              </div>
+              <div class="st-meta">Buy: ₹${fmtRs(buy)} • Sale: ₹${i.price} • Sold: ${i.soldTotal || 0} pcs</div>
+            </div>
+            <div class="st-right">
+              <div class="st-qty-box">
+                <div class="st-qty" style="color:${isLow ? "var(--red)" : "var(--navy)"};">${i.stock} pcs</div>
+                <div class="st-val">₹${fmtRs(i.stock * i.price)}</div>
+              </div>
+              <button class="btn-mini-edit" onclick="openEditItem('${i.id}')">✎</button>
+              <button class="btn-mini-add" onclick="openPurchaseModal('${i.id}')">+ Stock</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      // Update Undo/Redo button states
+      const uBtn = document.getElementById("undoBtn");
+      const rBtn = document.getElementById("redoBtn");
+      if (uBtn) uBtn.disabled = !(db.undoStack && db.undoStack.length);
+      if (rBtn) rBtn.disabled = !(db.redoStack && db.redoStack.length);
+
+      const todayKey = todayKeyStr();
+      let todaySale = 0, todayProfit = 0, todayExp = 0;
+      db.txns.forEach(t => {
+        if (t.dayKey === todayKey) {
+          if (t.type === "sale" || t.type === "udhaar") { todaySale += t.amount; todayProfit += (t.profit || 0); }
+          if (t.type === "expense") { todayExp += t.amount; }
+        }
+      });
+      document.getElementById("todaySaleVal").textContent = `₹${fmtRs(todaySale)}`;
+      document.getElementById("todayProfitVal").textContent = `₹${fmtRs(todayProfit)}`;
+      document.getElementById("todayExpVal").textContent = `₹${fmtRs(todayExp)}`;
+
+      const lowItems = db.items.filter(i => i.stock <= 5);
+      const banner = document.getElementById("lowStockBanner");
+      if (lowItems.length > 0) {
+        banner.style.display = "flex";
+        document.getElementById("lowStockBannerText").textContent = `⚠️ ${lowItems.length} items low/out (${lowItems.map(x => x.name).slice(0, 3).join(", ")})`;
+      } else {
+        banner.style.display = "none";
+      }
+
+      const totalPcs = db.items.reduce((s, i) => s + i.stock, 0);
+      const totalSaleVal = db.items.reduce((s, i) => s + i.stock * i.price, 0);
+      const totalSoldRs = db.items.reduce((s, i) => s + (i.soldTotal || 0) * i.price, 0);
+      const grossProfit = db.items.reduce((s, i) => s + (i.soldTotal || 0) * (i.price - (i.buyPrice || 0)), 0);
+      const netProfit = grossProfit - (db.totalExpenses || 0);
+      const totalUdhaar = db.parties.reduce((s, p) => s + (p.udhaar || 0), 0);
+
+      document.getElementById("kpiCash").textContent = `₹${fmtRs(db.cash)}`;
+      const dueTagEl = document.getElementById("kpiCashDueTag");
+      if (dueTagEl) {
+        dueTagEl.textContent = `+ (₹${fmtRs(totalUdhaar)})`;
+        dueTagEl.style.color = totalUdhaar > 0 ? "var(--red)" : "var(--green)";
+      }
+      const expSubEl = document.getElementById("kpiCashExpectedSub");
+      if (expSubEl) {
+        expSubEl.textContent = `Expected (Cash + Dues): ₹${fmtRs(db.cash + totalUdhaar)}`;
+      }
+      document.getElementById("kpiUpi").textContent = `₹${fmtRs(db.upiBalance || 0)}`;
+      document.getElementById("kpiExtraCash").textContent = `₹${fmtRs(db.extraCashTotal || 0)}`;
+      if (document.getElementById("kpiTotalExpCard")) {
+        document.getElementById("kpiTotalExpCard").textContent = `₹${fmtRs(db.totalExpenses || 0)}`;
+      }
+      if (document.getElementById("navDueBadge")) {
+        document.getElementById("navDueBadge").textContent = `₹${fmtRs(totalUdhaar)}`;
+      }
+      const expCount = db.txns.filter(t => t.type === "expense").length;
+      if (document.getElementById("kpiBabulSub")) {
+        document.getElementById("kpiBabulSub").textContent = `${expCount} Kharch entries (Tap to open)`;
+      }
+
+      document.getElementById("kpiNetProfit").textContent = `₹${fmtRs(netProfit)}`;
+      document.getElementById("kpiNetProfit").style.color = netProfit >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("kpiGrossProfitSub").textContent = `Gross ₹${fmtRs(grossProfit)} − Exp ₹${fmtRs(db.totalExpenses || 0)}`;
+
+      document.getElementById("kpiStockPcs").textContent = `${totalPcs} pcs`;
+      document.getElementById("kpiStockVal").textContent = `₹${fmtRs(totalSaleVal)}`;
+      document.getElementById("kpiPocketSub").textContent = `Jeb Se Lagaya: ₹${fmtRs(db.pocketInvested || 0)}`;
+      document.getElementById("invHeadPcs").textContent = totalPcs;
+
+      document.getElementById("homeTxnList").innerHTML = db.txns.slice(0, 7).map(txnCardHTML).join("");
+      renderTxns();
+      renderItems();
+      renderExpensesTab();
+
+      // Parties & Dues Tab
+      document.getElementById("partyList").innerHTML = db.parties.map((p, idx) => {
+        const customerDueBills = db.txns.filter(t => t.party.toLowerCase() === p.name.toLowerCase() && t.type === "udhaar");
+        const dueLinesHtml = customerDueBills.length
+          ? `<div class="party-due-bills"><strong>${p.name} Ki Poori History:</strong><br/>${customerDueBills.map(b => `• [${b.dueStatus}] ${b.date}: ${b.desc} (<strong>₹${b.amount}</strong>)`).join("<br/>")}</div>`
+          : "";
+
+        return `
+          <div class="party-card">
+            <div class="party-top">
+              <div>
+                <div class="party-name">${p.name}</div>
+                <div class="party-sub">${p.phone}</div>
+              </div>
+              <div class="party-bal">
+                <div style="color:${p.udhaar > 0 ? "var(--red)" : "var(--green)"};">
+                  ${p.udhaar > 0 ? `Baaki Dues: ₹${fmtRs(p.udhaar)}` : "Clear (₹0)"}
+                </div>
+              </div>
+            </div>
+            ${dueLinesHtml}
+            <div class="party-actions">
+              <button class="btn-mini-pill" onclick="openGiveDueModal('${p.name}')">+ Paisa / Udhaar Diya</button>
+              ${p.udhaar > 0 ? `<button class="btn-mini-pill btn-clear-due" onclick="openClearDueModal(${idx})">✅ Clear Dues (Jama Karein)</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Detailed P&L, Loss, Remaining Stock & Expected Profit Analysis
+      const totalDiscountLoss = db.txns.reduce((s, t) => s + (Number(t.discount) || 0), 0);
+      const totalLoss = (db.totalExpenses || 0) + totalDiscountLoss;
+      const remainingStockProfit = db.items.reduce((s, i) => s + i.stock * (i.price - (i.buyPrice || 0)), 0);
+      const remainingStockCost = db.items.reduce((s, i) => s + i.stock * (i.buyPrice || 0), 0);
+      const expectedTotalKamai = grossProfit + remainingStockProfit - totalLoss;
+
+      document.getElementById("pnlSummaryBox").innerHTML = `
+        <div style="display:flex;justify-content:space-between;"><span>Total Bikri (All-Time Sales):</span><strong>₹${fmtRs(totalSoldRs)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Ab Tak Kamaya (Gross Profit):</span><strong style="color:var(--green);">+₹${fmtRs(grossProfit)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Kharch (Expenses):</span><strong style="color:var(--red);">−₹${fmtRs(db.totalExpenses || 0)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Discount Loss (Chhoot):</span><strong style="color:var(--red);">−₹${fmtRs(totalDiscountLoss)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Kul Loss / Cut (Kharch + Discount):</span><strong style="color:var(--red);">−₹${fmtRs(totalLoss)}</strong></div>
+        <hr style="border:none;border-top:1px dashed var(--border);margin:6px 0;" />
+        <div style="display:flex;justify-content:space-between;font-size:0.95rem;"><strong>Net Kamayi (Profit − Loss):</strong><strong style="color:${netProfit >= 0 ? "var(--green)" : "var(--red)"};">₹${fmtRs(netProfit)}</strong></div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;color:var(--blue);"><span>Bacha Hua Stock (MRP / Cost):</span><strong>₹${fmtRs(totalSaleVal)} / ₹${fmtRs(remainingStockCost)}</strong></div>
+        <div style="display:flex;justify-content:space-between;color:var(--green);"><span>Bache Stock Se Aage Ki Kamai:</span><strong>+₹${fmtRs(remainingStockProfit)}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:0.95rem;color:var(--navy);margin-top:4px;"><strong>Kul Expected Kamai (Aage + Ab Tak − Loss):</strong><strong>₹${fmtRs(expectedTotalKamai)}</strong></div>
+        <hr style="border:none;border-top:1px dashed var(--border);margin:6px 0;" />
+        <div style="display:flex;justify-content:space-between;color:var(--teal);"><span>Total Extra Paisa (Surplus):</span><strong>+₹${fmtRs(db.extraCashTotal || 0)}</strong></div>
+        <div style="display:flex;justify-content:space-between;color:var(--red);"><span>Total Baaki Due (Customer Udhaar):</span><strong>₹${fmtRs(totalUdhaar)}</strong></div>
+        <div style="display:flex;justify-content:space-between;color:var(--purple);"><span>Jeb Se Lagaya Total Paisa:</span><strong>₹${fmtRs(db.pocketInvested || 0)}</strong></div>
+        <div style="display:flex;justify-content:space-between;color:var(--navy);"><span>Total Liquid (Cash + UPI + Stock):</span><strong>₹${fmtRs(db.cash + (db.upiBalance || 0) + totalSaleVal)}</strong></div>
+      `;
+
+      // Item Report Table
+      document.getElementById("itemReportTable").innerHTML = `
+        <table style="width:100%;border-collapse:collapse;min-width:340px;">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border);text-align:left;color:var(--muted);">
+              <th style="padding:6px 0;">Item</th>
+              <th>Buy</th>
+              <th>Sale</th>
+              <th>Bacha</th>
+              <th>Sold</th>
+              <th style="text-align:right;">Profit</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${db.items.map(i => {
+              const pEarned = (i.soldTotal || 0) * (i.price - (i.buyPrice || 0));
+              return `
+                <tr style="border-bottom:1px solid #f1f5f9;">
+                  <td style="padding:6px 0;font-weight:600;">${i.name}</td>
+                  <td>₹${fmtRs(i.buyPrice || 0)}</td>
+                  <td>₹${i.price}</td>
+                  <td>${i.stock}</td>
+                  <td>${i.soldTotal || 0}</td>
+                  <td style="text-align:right;font-weight:700;color:var(--green);">+₹${fmtRs(pEarned)}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    /* EXPORT & BACKUP */
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `RCM_Vyapar_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function exportCSV() {
+      let csv = "ID,Type,Party,Mode,Amount,Profit,Description,Date,ISO_Date\n";
+      db.txns.forEach(t => {
+        const iso = (t.dayKey && t.dayKey !== "baseline") ? t.dayKey : new Date().toISOString().slice(0,10);
+        const safeDesc = (t.desc || "").replace(/"/g, '""');
+        const safeParty = (t.party || "").replace(/"/g, '""');
+        csv += `"${t.id}","${t.type}","${safeParty}","${t.mode}",${t.amount},${t.profit || 0},"${safeDesc}","${t.date}","${iso}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `RCM_Vyapar_Report_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    /* CSV ARCHIVE UPLOAD & MONTH/DATE VIEWER */
+    let uploadedCsvRows = [];
+
+    function openCsvViewerModal() {
+      document.getElementById("csvViewerModal").classList.add("open");
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = "", inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur);
+      return result;
+    }
+
+    function extractIsoDate(dateStr, fallbackIso) {
+      if (fallbackIso && /^\d{4}-\d{2}-\d{2}$/.test(fallbackIso.trim())) return fallbackIso.trim();
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+      return "";
+    }
+
+    function handleCsvUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const text = evt.target.result;
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) return alert("CSV file khali hai.");
+
+        const headers = parseCsvLine(lines[0]).map(h => h.trim().toLowerCase());
+        const idxId = headers.indexOf("id");
+        const idxType = headers.indexOf("type");
+        const idxParty = headers.indexOf("party");
+        const idxMode = headers.indexOf("mode");
+        const idxAmt = headers.indexOf("amount");
+        const idxProf = headers.indexOf("profit");
+        const idxDesc = headers.indexOf("description");
+        const idxDate = headers.indexOf("date");
+        const idxIso = headers.indexOf("iso_date");
+
+        uploadedCsvRows = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCsvLine(lines[i]);
+          if (cols.length < 5) continue;
+          const rawDate = idxDate >= 0 ? cols[idxDate] : "";
+          const rawIso = idxIso >= 0 ? cols[idxIso] : "";
+          uploadedCsvRows.push({
+            id: idxId >= 0 ? cols[idxId] : `ROW-${i}`,
+            type: idxType >= 0 ? cols[idxType].toLowerCase() : "sale",
+            party: idxParty >= 0 ? cols[idxParty] : "Entry",
+            mode: idxMode >= 0 ? cols[idxMode] : "",
+            amount: parseFloat(idxAmt >= 0 ? cols[idxAmt] : 0) || 0,
+            profit: parseFloat(idxProf >= 0 ? cols[idxProf] : 0) || 0,
+            desc: idxDesc >= 0 ? cols[idxDesc] : "",
+            date: rawDate,
+            iso: extractIsoDate(rawDate, rawIso)
+          });
+        }
+        initCsvFilters(`✅ ${uploadedCsvRows.length} entries loaded from CSV`);
+      };
+      reader.readAsText(file);
+    }
+
+    function loadCurrentDataIntoCsvViewer() {
+      uploadedCsvRows = db.txns.map(t => ({
+        id: t.id,
+        type: t.type,
+        party: t.party,
+        mode: t.mode,
+        amount: t.amount,
+        profit: t.profit || 0,
+        desc: t.desc,
+        date: t.date,
+        iso: (t.dayKey && t.dayKey !== "baseline") ? t.dayKey : ""
+      }));
+      initCsvFilters(`📊 Current App History (${uploadedCsvRows.length} entries)`);
+    }
+
+    function initCsvFilters(toastText) {
+      document.getElementById("csvFilterControls").style.display = "block";
+      document.getElementById("csvFromDate").value = "";
+      document.getElementById("csvToDate").value = "";
+      document.getElementById("csvTypeFilter").value = "all";
+
+      const months = new Set();
+      uploadedCsvRows.forEach(r => { if (r.iso && r.iso.length >= 7) months.add(r.iso.slice(0, 7)); });
+      const mSel = document.getElementById("csvMonthFilter");
+      mSel.innerHTML = `<option value="all">All Months (${uploadedCsvRows.length} entries)</option>` +
+        Array.from(months).sort().reverse().map(m => {
+          const [y, mo] = m.split("-");
+          const label = new Date(y, parseInt(mo, 10) - 1, 1).toLocaleString("en-IN", { month: "long", year: "numeric" });
+          return `<option value="${m}">${label}</option>`;
+        }).join("");
+
+      applyCsvFilters();
+      if (toastText) showToast(toastText);
+    }
+
+    function applyCsvFilters() {
+      const mVal = document.getElementById("csvMonthFilter").value;
+      const tVal = document.getElementById("csvTypeFilter").value;
+      const fromD = document.getElementById("csvFromDate").value;
+      const toD = document.getElementById("csvToDate").value;
+
+      const filtered = uploadedCsvRows.filter(r => {
+        if (tVal !== "all" && r.type !== tVal) return false;
+        if (mVal !== "all" && (!r.iso || !r.iso.startsWith(mVal))) return false;
+        if (fromD && (!r.iso || r.iso < fromD)) return false;
+        if (toD && (!r.iso || r.iso > toD)) return false;
+        return true;
+      });
+
+      let sSale = 0, sProf = 0, sExp = 0;
+      filtered.forEach(r => {
+        if (r.type === "sale" || r.type === "udhaar") { sSale += r.amount; sProf += r.profit; }
+        if (r.type === "expense") sExp += r.amount;
+      });
+
+      document.getElementById("csvSumSale").textContent = `₹${fmtRs(sSale)}`;
+      document.getElementById("csvSumProfit").textContent = `₹${fmtRs(sProf)}`;
+      document.getElementById("csvSumExp").textContent = `₹${fmtRs(sExp)}`;
+      document.getElementById("csvRowCountLabel").textContent = `Showing ${filtered.length} records`;
+
+      document.getElementById("csvResultList").innerHTML = filtered.length
+        ? filtered.map(r => `
+            <div class="txn-card" style="padding:9px 10px;">
+              <div class="txn-left">
+                <div class="txn-party">${r.party} <span class="txn-tag tag-${r.type === 'expense' ? 'exp' : (r.type === 'purchase' ? 'pur' : (r.type === 'extra' ? 'extra' : 'sale'))}">${r.type}</span></div>
+                <div class="txn-desc">${r.desc}</div>
+                <div class="txn-date">${r.id} • ${r.date}</div>
+              </div>
+              <div class="txn-right">
+                <div class="txn-amt">₹${fmtRs(r.amount)}</div>
+                ${r.profit > 0 ? `<div class="txn-profit-badge">+₹${fmtRs(r.profit)}</div>` : ""}
+                <div class="txn-mode">${r.mode}</div>
+              </div>
+            </div>
+          `).join("")
+        : `<div style="text-align:center;padding:16px;color:var(--muted);font-size:0.82rem;">Is date/month range mein koi record nahi mila.</div>`;
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (typeof parsed.cash === "number" && Array.isArray(parsed.items)) {
+            db = parsed;
+            if (!db.undoStack) db.undoStack = [];
+            if (!db.redoStack) db.redoStack = [];
+            saveDB("✅ Backup Restored!");
+          } else alert("Invalid backup file.");
+        } catch (err) { alert("File error."); }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetBaseline() {
+      if (!confirm("Kya aap verified data (Galla ₹148, Extra ₹5, Babul ₹30 Kharch, Stock 187 pcs) par reset karna chahte hain?")) return;
+      pushUndo();
+      db = JSON.parse(JSON.stringify(INITIAL_DATA));
+      saveDB("↺ Verified Data Loaded");
+    }
+
+    renderAll();
+    syncFromCloud(false);
+  </script>
+</body>
+</html>
