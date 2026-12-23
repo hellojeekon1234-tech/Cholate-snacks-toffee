@@ -289,11 +289,11 @@
     <div class="kpi-grid">
       <div class="kpi-card" onclick="openEditBalancesModal()" style="cursor:pointer;">
         <div class="kpi-top">
-          <span class="kpi-title">Galla Cash in Hand</span>
+          <span class="kpi-title">Galla Cash in Hand <span id="kpiCashDueTag" style="color:var(--red);font-weight:800;">+ (₹0)</span></span>
           <span class="kpi-pill" style="background:var(--green-bg);color:var(--green);">✎ EDIT</span>
         </div>
         <div class="kpi-val" style="color:var(--green);" id="kpiCash">₹148</div>
-        <div class="kpi-sub">₹143 + ₹5 extra = ₹148</div>
+        <div class="kpi-sub" id="kpiCashExpectedSub">Expected Total: ₹148</div>
       </div>
 
       <div class="kpi-card" onclick="openEditBalancesModal()" style="cursor:pointer;">
@@ -1006,7 +1006,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "rcm_vyapar_ultra_v9";
+    const STORAGE_KEY = "rcm_vyapar_ultra_v10";
     const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzg5Pq9sNDx0i0UhGEkYHoqtmQKDSNG9Of9L3hCpJ3r_Gueqyx8OEBLOqiVFkFVIYNs/exec";
 
     // Verified baseline: ₹143 Galla + ₹5 extra = ₹148 Galla Cash | Babul Dues ₹30 (₹20 + ₹10) | Stock 187 pcs (₹1,505)
@@ -1548,7 +1548,10 @@
           db.cash += diff;
         } else if (t.type === "expense") {
           db.totalExpenses = Math.max(0, (db.totalExpenses || 0) + diff);
-          if (t.mode.toLowerCase().includes("galla")) db.cash -= diff;
+          const m = (t.mode || "").toLowerCase();
+          if (m.includes("upi")) db.upiBalance = (db.upiBalance || 0) - diff;
+          else if (m.includes("pocket") || m.includes("jeb")) db.pocketInvested = Math.max(0, (db.pocketInvested || 0) + diff);
+          else db.cash -= diff;
         } else if (t.type === "udhaar" && t.dueStatus === "UNPAID") {
           const p = db.parties.find(x => x.name.toLowerCase() === t.party.toLowerCase());
           if (p) p.udhaar = Math.max(0, (p.udhaar || 0) + diff);
@@ -1589,7 +1592,10 @@
           db.cash -= t.amount;
         } else if (t.type === "expense") {
           db.totalExpenses = Math.max(0, (db.totalExpenses || 0) - t.amount);
-          if (t.mode.toLowerCase().includes("galla")) db.cash += t.amount;
+          const m = (t.mode || "").toLowerCase();
+          if (m.includes("upi")) db.upiBalance = (db.upiBalance || 0) + t.amount;
+          else if (m.includes("pocket") || m.includes("jeb")) db.pocketInvested = Math.max(0, (db.pocketInvested || 0) - t.amount);
+          else db.cash += t.amount;
         } else if (t.type === "udhaar" && t.dueStatus === "UNPAID") {
           const p = db.parties.find(x => x.name.toLowerCase() === t.party.toLowerCase());
           if (p) p.udhaar = Math.max(0, (p.udhaar || 0) - t.amount);
@@ -2162,6 +2168,15 @@
       const totalUdhaar = db.parties.reduce((s, p) => s + (p.udhaar || 0), 0);
 
       document.getElementById("kpiCash").textContent = `₹${fmtRs(db.cash)}`;
+      const dueTagEl = document.getElementById("kpiCashDueTag");
+      if (dueTagEl) {
+        dueTagEl.textContent = `+ (₹${fmtRs(totalUdhaar)})`;
+        dueTagEl.style.color = totalUdhaar > 0 ? "var(--red)" : "var(--green)";
+      }
+      const expSubEl = document.getElementById("kpiCashExpectedSub");
+      if (expSubEl) {
+        expSubEl.textContent = `Expected (Cash + Dues): ₹${fmtRs(db.cash + totalUdhaar)}`;
+      }
       document.getElementById("kpiUpi").textContent = `₹${fmtRs(db.upiBalance || 0)}`;
       document.getElementById("kpiExtraCash").textContent = `₹${fmtRs(db.extraCashTotal || 0)}`;
       if (document.getElementById("kpiTotalExpCard")) {
